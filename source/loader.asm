@@ -25,7 +25,10 @@
         DEVICE NONE
         ORG #5B00
         di
-        ld sp,#5800             ; stack in the screen, clear of everything loaded
+        ld sp,#5C00             ; stack in the printer buffer above this stub:
+                                ; the picture load fills #4000-#5AFF, so a stack
+                                ; in the screen would have its return addresses
+                                ; overwritten by picture bytes
         IFNDEF NOSCR
         ld ix,#4000             ; the picture first, before the resident part
         ld de,6912              ; overwrites its attributes

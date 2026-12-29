@@ -133,8 +133,8 @@ Cut or made smaller to fit:
 
 ## Limits
 
-Tested in emulators only, not yet on a real 48K. Gameplay was checked in
-ZEsarUX set to a 48K machine from a snapshot of the same image packed on
-the tape; a cold load from the tape itself was not checked, because the
-emulators used here would not feed this tape on a 48K machine. The tape
-blocks, checksums and unpacking were checked directly.
+Tested in emulators only, not yet on a real 48K. Cold load from the
+tape was checked in Fuse 1.10.1 set to Spectrum 48K, both with tape
+traps and with real pulse loading: loading picture, title, then flight
+after pressing Space. Gameplay was also checked in ZEsarUX set to a
+48K machine.
