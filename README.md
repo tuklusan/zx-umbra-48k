@@ -1,5 +1,7 @@
 # Umbra 48K — a Muse AI-written 48K ZX Spectrum port of the Claude Code-written 128K upstream original
 
+**Turbo Loader:** `umbra48-turbo.tzx` loads at about twice cassette speed using our turbo-loading template repo, [zx-spectrum-48k-turbo-loader](https://github.com/tuklusan/zx-spectrum-48k-turbo-loader) (extracted Brian Bloodaxe turbo loader, adapted for this game).
+
 **Umbra** trimmed to run on a plain **ZX Spectrum 48K**: one tape, one
 load, no bank paging. A 3D space flight game in the tradition of the great
 8-bit space traders — solid ships, shaded planets and round explosions on
