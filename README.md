@@ -33,7 +33,6 @@ Download `umbra48-turbo.tzx` from [release 1.1.0](https://github.com/tuklusan/zx
    by itself.
 3. Press **Space** on the title screen.
 
-Most emulators can load faster than true tape speed.
 
 ## Controls
 
