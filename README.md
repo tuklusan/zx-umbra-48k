@@ -17,15 +17,7 @@ Fly to the station and dock, sell your cargo, repair and upgrade your
 ship. Then pick one of 32 stars on the map and jump. The stars marked
 **DEADLY** are where the aliens wait.
 
-The ready-made tape `umbra48.tap` (30,292 bytes, about 186 seconds at
-true tape speed) is delivered through Google Drive in
-`muse.ai/zx-umbra-48k`, alongside a turbo version,
-`umbra48-turbo.tzx` (30,513 bytes, about 102 seconds), which loads the
-same game at about twice cassette speed using the extracted Brian
-Bloodaxe turbo loader (see
-[zx-spectrum-48k-turbo-loader](https://github.com/tuklusan/zx-spectrum-48k-turbo-loader)).
-This repository holds text source only, so build the tapes from source
-as below if you want your own copies.
+Download `umbra48-turbo.tzx` from [release 1.1.0](https://github.com/tuklusan/zx-umbra-48k/releases/tag/1.1.0). A standard-speed tape can also be built from source, as below.
 
 ## How to start it
 

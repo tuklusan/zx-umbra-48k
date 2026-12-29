@@ -8,13 +8,7 @@ tape, one load, no bank paging. The original game is by
 +2, +2A and +3; this version keeps the same game in the 42240 bytes above
 the screen. Licence: [MIT](../LICENSE), as upstream.
 
-The ready-made tape `umbra48.tap` (30,292 bytes, about 186 seconds at
-true tape speed) is delivered through Google Drive
-(`muse.ai/zx-umbra-48k`), alongside `umbra48-turbo.tzx` (30,513
-bytes, about 102 seconds), the same game loaded at about twice cassette
-speed by the extracted Brian Bloodaxe turbo loader. This repository
-holds text only, so build the tapes from source as below if you want
-your own copies.
+Download `umbra48-turbo.tzx` from [release 1.1.0](https://github.com/tuklusan/zx-umbra-48k/releases/tag/1.1.0). A standard-speed tape can also be built from source, as below.
 
 ## How to start it
 
