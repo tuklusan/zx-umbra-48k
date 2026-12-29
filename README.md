@@ -44,6 +44,149 @@ Download `umbra48-turbo.tzx` from [release 1.1.0](https://github.com/tuklusan/zx
 | Jump to the chosen star | J or H |
 | Invert up and down (in flight; press again to switch back) | I |
 
+## How to play
+
+Umbra 48K is a 3D space flight and trading game for the ZX Spectrum 48K.
+You are a lone pilot working the 32 stars. The loop is simple: launch,
+fight off pirates and aliens, scoop up the cargo they drop, dock at the
+station, sell, repair and upgrade, then jump to the next star and do it
+again for more money. Kills raise your rating from ROOKIE towards
+LEGEND. There is no final win screen — you play until your hull gives
+out, so the score is your kills, credits and rating.
+
+### Starting out
+
+Press **Space** on the title screen. You launch straight out of the
+station through the tunnel and start in flight — the station menu only
+appears when you dock back in. A new pilot starts at AURELIA, a SAFE
+farming system, with 250 credits, a full tank of 7.0 light-years of
+fuel, 2 rockets, an 8-unit cargo hold, and full shield and hull. A
+course to the nearest star is already set, and the game prompts you to
+press jump — but there is no hurry. Trade and fight here first, or jump
+straight away.
+
+### Flying
+
+Steer with **Q/A** (up/down) and **O/P** (left/right), the cursor keys,
+or a Kempston joystick. **I** swaps up and down in flight; press it
+again to swap back. Your ship always moves forwards at cruise speed.
+Hold **B** or **Enter** to boost to over five times cruise speed —
+boost is locked while enemies are near, and pressing it then just
+shows DRIVE LOCKED. Boost is how you cross a system quickly, so use it
+whenever the sky is clear.
+
+The planet and sun are scenery and landmarks; you cannot land on the
+planet. The station is your only port. When nothing is targeted, the
+aiming brackets mark the way to the station, and the green radar
+ellipse in the panel centre shows nearby objects as blips, the station
+included even when it is far away.
+
+The panel gauges, left and right of the radar:
+
+- **SHD** shield and **HUL** hull. The shield takes hits first and
+  slowly recharges; damage past the shield eats the hull. Hull at zero
+  is death.
+- **HOT** laser heat. Firing heats the laser; at full heat it locks
+  with LASER HOT until it cools. Fire in bursts.
+- **FUE** fuel gauge. A full tank is 7.0 light-years; jumps burn
+  fuel, flying does not.
+- **RNG** range to your target in kilometres. It turns green when the
+  target is inside laser range. The target's name and remaining hull
+  show at the bottom left of the panel.
+- **SPD** speed, **RKT** rockets carried (one mark each), **CSH** cash
+  in credits, **KIL** kills, **CRG** cargo aboard against hold size,
+  and **JMP** the star your course is set for and its distance.
+
+### Fighting
+
+Pirates (KESTREL) hunt you in most systems. Aliens (SHADE) wait in the
+dangerous ones — the higher a system's risk rating, the more fighters
+come and the harder they hit. At most two attack at once; the rest of
+a group follows as you down them. Traders (HAULER) and police (LANCER)
+also pass through. They do not shoot first, but a trader flees if you
+hit it and a police ship turns and fights. Asteroids drift in quiet
+systems; flying into one hurts, so shoot or dodge them.
+
+Put the target under the crosshair, wait for RNG to turn green, and
+fire with **Space**, **0** or the joystick button. Every hostile you
+destroy pays a bounty straight into your credits — 80 for a pirate,
+250 for an alien — and counts as a kill. About two ships in three
+leave a cargo pod in the wreckage. Fly through the pod to scoop it
+aboard; the message names the goods. If your hold is full you get
+CARGO FULL and the pod stays where it is.
+
+**M** launches a rocket. It homes on the bracketed target and usually
+kills in one hit, but it needs a target in view, and you can carry at
+most 4. Save rockets for aliens and for when your hull is low. Enemy
+fire shakes your ship and flashes the border; ramming hurts both of
+you. When HULL CRITICAL shows, break off and dock. If the hull reaches
+zero your ship is DESTROYED, the GAME OVER page shows your rating,
+kills and credits, and fire returns you to the title screen.
+
+### Docking and the station
+
+Follow the aiming brackets towards the station, boosting while the sky
+is clear. When you are close, FLY INTO STATION shows and the station
+appears ahead as a solid object. Centre it, fly straight at it, and
+make sure nobody is shooting at you — the docking computer then takes
+over by itself and flies you in. You cannot dock under fire, and
+shooting the station does nothing but warn you.
+
+In the station, **Q/A** moves the highlight and **Space** chooses:
+LAUNCH, MARKET, SHIPYARD and STAR MAP. The main page also shows your
+rating, kills, course, credits and cargo. On the other pages, move
+down to BACK and press Space to return.
+
+### Market
+
+Six goods trade everywhere: FOOD, ORE, MACHINES, MEDICINE, GEMS and
+RELICS. The market page shows each price and how many you hold.
+Highlight a good, press **P** or **Space** to buy one unit, **O** to
+sell one. You cannot buy past your hold size or your credits.
+
+Prices depend on the system economy — FARMING, MINING, INDUSTRY or
+HIGH TECH — plus a little luck on each arrival, so the same good is cheap
+in one system and dear in another. That gap is your living: buy where
+a good is cheap, jump, and sell where it is dear. Cargo pods you
+scooped are pure profit at any price. GEMS and RELICS swing the most,
+so they pay best and bite hardest.
+
+### Shipyard
+
+Highlight an item and press **Space** to buy. Prices show on the page;
+MAX means there is nothing more to buy.
+
+- **REPAIR HULL** — full repair, 3 credits per hull point.
+- **REFUEL** — fill the tank to 7.0 light-years, 1 credit per 0.1.
+- **ROCKET** — 80 credits each, up to 4 carried.
+- **LASER MK2 / MK3** — 900, then 2,600 credits. Each mark hits
+  noticeably harder, so aliens die in fewer shots.
+- **SHIELD MK2 / MK3** — 800, then 2,400 credits. The shield
+  recharges faster at each mark.
+- **CARGO BAY +8** — 700 credits to 16 units, then 1,600 to 24.
+
+Repair and refuel before every jump. A laser or shield mark is worth
+more than a bigger hold early on; the hold pays once you are trading
+in GEMS and RELICS.
+
+### Star map and jumping
+
+STAR MAP lists the six nearest stars: name, distance in light-years,
+economy and risk — SAFE, RISKY, HOSTILE or DEADLY. The highlighted
+star's planet shows above the list. Stars beyond your fuel are dimmed.
+Move with **Q/A** and press **Space** to set your course; a `>` marks
+the chosen star. Then BACK, LAUNCH, and once in flight press **J** or
+**H** to jump.
+
+The jump needs a course set, fuel at least the distance, and no
+hostiles locking you; the game says which is missing. The drive
+charges for about three seconds — JUMP IN 3..2..1.. — then the tunnel
+takes you through. Fuel burned equals the distance jumped, and you
+arrive far from the new station,
+with fresh prices and trouble waiting. DEADLY systems are where
+the aliens wait: rich bounties, hard fights. Stay in SAFE and RISKY
+systems until you have a better laser and shield.
+
 ## Speed and size
 
 The game image is 41,709 bytes at `#5B00`–`#FDEC`, with the stack at

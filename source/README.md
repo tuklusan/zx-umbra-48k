@@ -31,6 +31,8 @@ Download `umbra48-turbo.tzx` from [release 1.1.0](https://github.com/tuklusan/zx
 | Jump to the chosen star | J or H |
 | Invert up and down (in flight; press again to switch back) | I |
 
+Full game-playing instructions are in the [main README](../README.md#how-to-play).
+
 ## Building
 
 You need Python 3 and the assembler
