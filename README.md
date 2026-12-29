@@ -78,7 +78,7 @@ Cut or made smaller to fit:
 - Laser bolts are pixel streaks instead of pre-drawn cells.
 - Kempston mouse support is gone; keyboard and Kempston joystick remain.
 - Many lookup tables became formulas.
-- Cockpit labels are shortened: SHD shield, HUL hull, HOT laser heat,
+- Cockpit labels are shortened: SHD shield, HUL hull, HOT laser heat, FUE fuel,
   RNG range, SPD speed, RKT rockets, CSH cash, KIL kills, CRG cargo,
   JMP jump distance.
 
