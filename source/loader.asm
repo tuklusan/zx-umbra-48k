@@ -8,19 +8,20 @@
 ;    BASIC "UMBRA48"   CLEAR 24576, LOAD ""CODE, RANDOMIZE USR 23296
 ;    CODE "LOADER"     this stub, loaded at #5B00
 ;    headerless block  loading picture, 6912 bytes to #4000 (unless NOSCR)
-;    headerless block  packed game, PACKED_LEN bytes flush to the top of RAM
+;    headerless block  packed game, PACKED_LEN bytes ending at #FF00
 ;
 ;  The stub loads the picture first, then copies the resident part (loader +
-;  unpacker, about 150 bytes) into the attribute area at #5800, so the game
-;  image can unpack over #5B00-#FFFF without overwriting the loader. The
-;  first few rows of picture attributes become garbage; that is expected.
-;  The packed block sits flush to #10000 and unpacks forwards to #5B00 in
-;  place; tape48.py checks the write head never catches the unread packed
-;  data. No bank paging anywhere: this is a plain 48K machine.
+;  unpacker, about 125 bytes) to #FF40, above both the packed block (which
+;  ends at #FF00) and the unpacked image (which ends below #FF00), so the
+;  picture on screen is never touched and displays exactly as drawn while
+;  the game loads. The resident stack sits just below #FF40, clear of the
+;  packed data and of the image. The packed block unpacks forwards to
+;  #5B00 in place; tape48.py checks the write head never catches the unread
+;  packed data. No bank paging anywhere: this is a plain 48K machine.
 ;
-;  Entry to the game (jp START): interrupts disabled, SP=#5800 (stack in the
-;  bottom pixel rows), border black, screen holds the loading picture with
-;  garbage attributes in the top rows, all other registers undefined.
+;  Entry to the game (jp START): interrupts disabled, SP=#FF40, border
+;  black, screen holds the loading picture untouched, all other registers
+;  undefined.
 ; ============================================================================
         DEVICE NONE
         ORG #5B00
@@ -35,10 +36,10 @@
         call stubLoad
         ENDIF
         ld hl,body
-        ld de,#5800
+        ld de,#FF40
         ld bc,bodyEnd-bodyStart
         ldir
-        jp #5800
+        jp #FF40
         IFNDEF NOSCR
 ; the ROM's own routine, entered behind the point where it prepares to return to BASIC
 stubLoad:
@@ -55,18 +56,13 @@ stubLoad:
         rst 0                   ; tape loading error
         ENDIF
 body:
-        DISP #5800
+        DISP #FF40
 bodyStart:
-        ld sp,#5800
-        ld hl,#5AE4             ; light the bar in the picture: game is loading
-        ld b,24
-.bar:   ld (hl),#46
-        inc hl
-        djnz .bar
-        ld ix,#10000-PACKED_LEN ; packed game flush to the top of RAM
+        ld sp,#FF40             ; stack below the resident part, above #FF00
+        ld ix,#FF00-PACKED_LEN  ; packed game ends at #FF00, below us
         ld de,PACKED_LEN
         call load
-        ld hl,#10000-PACKED_LEN
+        ld hl,#FF00-PACKED_LEN
         ld de,#5B00             ; unpack forwards, in place, over the stub
         call unpack
         jp START
@@ -86,6 +82,6 @@ load:   ld a,#FF
 
         INCLUDE "unpack.inc"
 bodyEnd:
-        ASSERT bodyEnd <= #5B00 ; resident part must fit in the attributes
+        ASSERT bodyEnd <= #10000 ; resident part must fit above #FF40
         ENT
         OUTEND

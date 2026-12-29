@@ -250,16 +250,26 @@ drawShip:
         ; ---- the box must fit the 15-column buffer (and its 128 lines): a ship
         ; whose axes have grown too long would otherwise draw over the tables
         ; behind the buffer. Skip its polygons this picture; the balls still show.
+        ; The width and height are checked on their own as well as summed with
+        ; the start: a vertex at x=0 makes pbC0=31 and pbW wrap negative, and
+        ; the sum alone would pass with a width of 239 columns.
         ld hl,pbC0
-        ld a,(hl)
         inc hl
-        add a,(hl)
+        ld a,(hl)               ; pbW
+        cp 16
+        jp nc,drawBalls
+        dec hl
+        add a,(hl)              ; pbC0+pbW
         cp 16
         jp nc,drawBalls
         inc hl
-        ld a,(hl)
         inc hl
-        add a,(hl)
+        inc hl
+        ld a,(hl)               ; pbH
+        cp 17
+        jp nc,drawBalls
+        dec hl
+        add a,(hl)              ; pbR0+pbH
         cp 17
         jp nc,drawBalls
 
@@ -480,7 +490,7 @@ balls:  ld b,(hl)
         add hl,hl
         add hl,hl
         ld a,h
-        cp 13                   ; the largest pictures: 12, tanks 16
+        cp 13                   ; the largest picture is 12 (16 cut for 48K)
         pop hl
         jr c,.fits
         ld a,(hl)
@@ -489,7 +499,7 @@ balls:  ld b,(hl)
         cp BK_EYE
         jr z,.r12
         cp BK_BONE
-        ld a,16
+        ld a,12
         jr nz,.fits
 .r12:   ld a,12
 .fits:  ld (ix+3),a

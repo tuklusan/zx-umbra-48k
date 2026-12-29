@@ -73,10 +73,10 @@ drawBalls:
 
 ; IX -> ball.  The picture is expanded into BALLSCR first, then drawn like the
 ; stored pictures were: BC -> mask, DE -> picture, column by column.
-ball:   ld a,(ix+3)             ; radius, at most 16
-        cp 17
-        jr c,.req
-        ld a,16
+ball:   ld a,(ix+3)             ; radius, at most 12: the 16 picture was cut for
+        cp 13                   ; 48K, and a radius-16 ball expands to 5x33 bytes,
+        jr c,.req               ; overrunning the 100-byte halves of BALLSCR into
+        ld a,12                 ; the exp* variables and the stack
 .req:   ld e,a
         ld hl,ballSize
         ld d,0

@@ -610,6 +610,7 @@ moveObjs:
         jp scaleObj.place
         ALIGN 32
 boomWay:  DB 1,3,5,7,8,9,10,11,12,12,13,13,14,14,15,15
+boomSize: DB 5,8,10,12,13,14,14,14,13,12,10,8,6,4,2,1 ; read as boomWay+16 (set 4,l above): without it the fire size came from flyObj code bytes, up to scale 197
 
 ; position += nose * speed
 flyObj: ld c,a

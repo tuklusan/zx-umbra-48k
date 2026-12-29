@@ -5,7 +5,8 @@ Usage: tape48.py umbra48.bin START [--out umbra48.tap] [--scr loading.scr]
        tape48.py umbra48.bin --sym umbra48.sym [--out ...] [--no-scr]
 START is the entry address inside the image (decimal, 0x.. or #..), or read
 from the sjasmplus symbol file as the label `start`. The image is the raw
-bytes for #5B00 upwards, at most 42240 of them. The tape is written to the
+bytes for #5B00 upwards, at most 41984 of them (the top 256 bytes of
+RAM hold the resident loader while unpacking). The tape is written to the
 repository root as umbra48.tap unless --out says otherwise. SJASMPLUS names
 the assembler (default: sjasmplus on the PATH); it assembles ../loader.asm
 with -DSTART and -DPACKED_LEN, so there is no generated include to keep in
@@ -13,8 +14,10 @@ step. Output is deterministic: same image and start, same tape.
 
 Tape blocks: BASIC "UMBRA48" (CLEAR 24576, LOAD ""CODE, RANDOMIZE USR 23296),
 CODE "LOADER" at #5B00, the loading picture as a headerless block to #4000
-(unless --no-scr), then the packed game as one headerless block loaded flush
-to the top of RAM and unpacked forwards to #5B00 in place.
+(unless --no-scr), then the packed game as one headerless block loaded to
+end at #FF00 (the top 256 bytes hold the resident loader, clear of the
+screen, so the picture displays untouched) and unpacked forwards to #5B00
+in place.
 
 The packed format and the cheapest-parse idea are from the upstream
 zx-umbra graphics/tape.py by slvslvslv (MIT licence, see ../../LICENSE);
@@ -24,11 +27,10 @@ or low 7 bits with the top bit set then gamma of the rest); a length beyond
 16 bits ends the stream. See ../unpack.inc for the decoder.
 
 In-place safety: while unpacking, the write head at #5B00+output must never
-pass the first unread packed byte. The packed block ends at #10000, so at
-every item boundary output + unread packed bytes must be <= 42240. That is
-checked by simulating the decoder on the finished stream. (For an image
-that fills all 42240 bytes this is output-consumed <= imageLen-packedLen;
-a shorter image has the extra slack of the RAM above it.) If a boundary
+pass the first unread packed byte. The packed block ends at #FF00, so at
+every item boundary output + unread packed bytes must be <= 42240 - 256. That is
+checked by simulating the decoder on the finished stream. (A shorter
+image has the extra slack of the RAM above it.) If a boundary
 breaks the rule, the packer forbids item boundaries there and parses again,
 which forces matches to jump over the unsafe point; if no parse can, it
 stops with an error instead of writing a tape that would corrupt itself.
@@ -43,6 +45,7 @@ from operator import add
 
 DEST = 0x5B00
 MAX_IMAGE = 0x10000 - DEST          # 42240
+RESIDENT = 256                      # top bytes kept for the resident loader
 GB = [0] + [2 * v.bit_length() - 1 for v in range(1, 65537)]   # Elias gamma bits
 MATCH_CAP = 512                     # longer matches are split; costs a few bits
 CHAIN_LIMIT = 64                    # previous occurrences checked per position
@@ -186,14 +189,14 @@ def emit(data, items):
 
 def simulate(packed):
     """Decode exactly as unpack.inc does. Returns (data, worst margin, bad
-    boundaries): margin = 42240 - (output + unread packed bytes), so a
+    boundaries): margin = 42240 - 256 - (output + unread packed bytes), so a
     negative margin means the write head would overwrite unread data."""
     out, i, acc, left = bytearray([packed[0]]), 1, 0, 0
     worst, bad = MAX_IMAGE, []
 
     def check():
         nonlocal worst
-        margin = MAX_IMAGE - (len(out) + (len(packed) - i))
+        margin = MAX_IMAGE - RESIDENT - (len(out) + (len(packed) - i))
         worst = min(worst, margin)
         if margin < 0:
             bad.append(len(out))
@@ -324,9 +327,10 @@ def main(argv=None):
 
     try:
         image = open(args.image, 'rb').read()
-        if not 1 <= len(image) <= MAX_IMAGE:
-            raise PackError(f'image is {len(image)} bytes; it must be 1..{MAX_IMAGE} '
-                            f'to fit at #5B00-#FFFF')
+        if not 1 <= len(image) <= MAX_IMAGE - RESIDENT:
+            raise PackError(f'image is {len(image)} bytes; it must be '
+                            f'1..{MAX_IMAGE - RESIDENT} to fit at #5B00-#FEFF, '
+                            f'below the resident loader')
         if args.start is not None:
             start = parse_start(args.start)
         elif args.sym:
@@ -359,7 +363,7 @@ def main(argv=None):
     print(f'image {len(image)} bytes at #{DEST:04X}-#{DEST + len(image) - 1:04X}, '
           f'entry #{start:04X}')
     print(f'packed {len(packed)} bytes ({100.0 * len(packed) / len(image):.1f}% of image), '
-          f'loaded at #{0x10000 - len(packed):04X}, in-place margin {margin} bytes'
+          f'loaded at #{0x10000 - RESIDENT - len(packed):04X}, in-place margin {margin} bytes'
           + (f', {reparsed} unsafe boundaries reparsed around' if reparsed else ''))
     print(f'{os.path.normpath(args.out)}: {len(tap)} bytes, '
           f'about {len(tap) * 8 / 1500 / 60 + 0.7:.1f} minutes at real tape speed')

@@ -6,7 +6,7 @@ tape, one load, no bank paging. The original game is by
 +2, +2A and +3; this version keeps the same game in the 42240 bytes above
 the screen. Licence: [MIT](../LICENSE), as upstream.
 
-The ready-made tape `umbra48.tap` (30,231 bytes) is delivered through
+The ready-made tape `umbra48.tap` (30,234 bytes) is delivered through
 Google Drive (`muse.ai/zx-umbra-48k`); this repository holds text
 only, so build the tape from source as below if you want your own copy.
 
@@ -55,7 +55,8 @@ root, printing the image size, packed size and estimated loading time. The
 ## How the tape works
 
 - `main.asm` assembles the whole game as one raw image, `umbra48.bin`: the
-  bytes for `#5B00` upwards, at most 42240 of them, entry point labelled
+  bytes for `#5B00` upwards, at most 41984 of them (the top 256 bytes of
+  RAM hold the resident loader while unpacking), entry point labelled
   `start`. That is the only rule the game code has to follow; everything
   else is the loader's problem.
 - `graphics/tape48.py` packs the image (the same LZ77 format as upstream,
@@ -65,11 +66,11 @@ root, printing the image size, packed size and estimated loading time. The
   a BASIC stub (`CLEAR 24576`, `LOAD ""CODE`, `RANDOMIZE USR 23296`), the
   loader at `#5B00`, the loading picture as a headerless block to `#4000`,
   and the packed game as one headerless block.
-- `loader.asm` loads the picture, copies itself (about 135 bytes with the
-  unpacker) into the attribute area at `#5800` — so the top rows of the
-  picture's attributes turn to garbage, which is expected — loads the
-  packed game flush to the top of RAM, unpacks it forwards to `#5B00` in
-  place, and jumps to `start` with interrupts disabled and SP at `#5800`.
+- `loader.asm` loads the picture, copies itself (about 125 bytes with the
+  unpacker) to `#FF40` at the top of RAM, clear of the screen, so the
+  picture displays exactly as drawn while the game loads. It loads the
+  packed game to end at `#FF00`, unpacks it forwards to `#5B00` in place,
+  and jumps to `start` with interrupts disabled and SP at `#FF40`.
 
 To pack an image by hand:
 `python3 graphics/tape48.py umbra48.bin '#5B00'` (entry address as decimal,
