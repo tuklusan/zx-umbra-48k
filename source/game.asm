@@ -120,14 +120,11 @@ loadSystem:
         ld a,(ix+SY_DANGER)     ; how many come at a time, how well they aim, how hard they hit
         ld (danger),a
         ld hl,skyInit
-        ld de,SKYOBJ
-        ld bc,SB_SIZE*4
+        ld de,SB_SUN
+        ld bc,SB_SIZE*2
         ldir
         ld a,(ix+SY_SKY)
         call arrange
-        ld a,(ix+SY_NEB)
-        ld d,high LUT_NEBULA
-        call .lut
         ld a,(ix+SY_SUN)
         ld d,high LUT_GLOW
         call .lut
@@ -139,18 +136,21 @@ loadPlanet:
         ld (SB_PLANET+SB_LAST),a
         dec a
         ld (skyOld+SO_R),a      ; the picture of the sky is no longer valid
-        ld a,(ix+SY_MAP)        ; three in one bank, the fourth in the other
-        ld b,a
-        cp 3
-        ld a,MAPS_A
-        jr nz,.b
-        ld a,MAPS_B
-.b:     ld (SB_PLANET+SO_BANK),a
-        ld a,b
-        rrca
-        rrca
-        add a,32
-        ld (SB_PLANET+SO_MAP),a
+        xor a
+        ld (SB_PLANET+SO_BANK),a        ; kind 0 = planet
+        ld hl,MAPBUF+528
+        ld (SB_PLANET+SO_MAP),hl
+        push ix
+        pop hl
+        ld de,-systems
+        add hl,de
+        DUP 4
+        srl h
+        rr l
+        EDUP                            ; system number from the record
+        ld a,l
+        ld b,(ix+SY_MAP)
+        call genPlanet
         ld a,(ix+SY_PAL)
         ld (planetPal),a
         ld a,255
@@ -182,13 +182,12 @@ arrange:
         add a,a
         add a,a
         add a,a
-        add a,a
         ld l,a
         ld h,0
         ld de,skies
         add hl,de
-        ld de,SKYOBJ+SB_RAD
-        ld bc,4*256+255
+        ld de,SB_SUN+SB_RAD
+        ld bc,2*256+255
 .body:  ldi                     ; radius
         inc e
         inc e
@@ -204,22 +203,15 @@ arrange:
         add a,SB_SIZE+SB_RAD-SB_POS-6
         ld e,a
         djnz .body
+        xor a                   ; nebula and galaxy cut for 48K
+        ld (SB_NEB+SO_R),a
+        ld (SB_GALAXY+SO_R),a
         ret
 skyInit:
-        ; ---- nebula (CLOUD_DU: 36 pixels are half of the map)
-CLOUD_DU    EQU 1480
-        DW 0,0
-        DB 0,8,MAPS_B
-        DW #C000+32*256+64+32
-        DB high LUT_NEBULA
-        DW CLOUD_DU,0
-        DB high EXT_CLOUD,0
-        DB 1
-        DS 15
         ; ---- sun
         DW 0,0
-        DB 0,0,MAPS_B
-        DW #C000+32*256+32
+        DB 0,0,1
+        DW 0
         DB high LUT_GLOW
         DW 0,0
         DB high EXT_CLOUD,0
@@ -227,20 +219,11 @@ CLOUD_DU    EQU 1480
         DS 15
         ; ---- planet
         DW 0,0
-        DB 0,1,MAPS_A
-        DW #C000+32*256+32
+        DB 0,1,0
+        DW MAPBUF+528
         DB high LUT_PLANET
         DW 0,0
         DB high EXT_PLANET,0
-        DB 1
-        DS 15
-        ; ---- galaxy
-        DW 0,0
-        DB 0,8,MAPS_B
-        DW #C000+32*256+128+32
-        DB high LUT_NEBULA
-        DW CLOUD_DU,0
-        DB high EXT_CLOUD,0
         DB 1
         DS 15
 PL_FAR      EQU 26              ; the planet when we arrive, and near the station
@@ -667,17 +650,8 @@ guns:   ld a,(dt)
         ld (hl),255
         ld (ix+1),0
         ret
-.show:  push af
-        add a,a
-        add a,low boltTab
-        ld e,a
-        ld d,high boltTab
-        ld a,(de)
-        ld (ix+0),a
-        inc e
-        ld a,(de)
-        ld (ix+1),a
-        pop af
+.show:  ld (ix+0),a             ; age; frame.asm draws pixel bolts
+        ld (ix+1),1
         ld b,a
         add a,c
         ld (hl),a
@@ -1575,19 +1549,11 @@ jumpDrive:
 keepSky:
         xor a
         ld (litSet),a
-        ; ---- the other screen has been finished: where does its sky end, and was something over it?
-        ld hl,skyEnds
-        ld a,(bufno)
-        or a
-        jr nz,.other
-        ld hl,skyEnds+3
-.other: ld de,(skyEnd)
-        ld (hl),e
-        inc hl
-        ld (hl),d
-        inc hl
+        ; ---- one screen: where does its sky end, and was something over it?
+        ld hl,(skyEnd)
+        ld (skyEnds),hl
         ld a,(skyHurt)
-        ld (hl),a
+        ld (skyEnds+2),a
         xor a
         ld (SB_NEB+SB_SKIP),a
         ld (SB_SUN+SB_SKIP),a
@@ -1623,20 +1589,16 @@ keepSky:
         inc de
         inc hl
         djnz .cmpm
-        ld a,(skyStill)         ; the picture on this screen is the one before the last one
+        ld a,(skyStill)         ; the sky on the screen is the last picture's
         inc a
-        cp 3
-        jr c,.count
-        ld a,2
-.count: ld (skyStill),a
         cp 2
+        jr c,.count
+        ld a,1
+.count: ld (skyStill),a
+        cp 1
         jr c,.all
         ld hl,skyEnds
-        ld a,(bufno)
-        or a
-        jr z,.this
-        ld hl,skyEnds+3
-.this:  ld e,(hl)
+        ld e,(hl)
         inc hl
         ld d,(hl)
         inc hl
@@ -1667,11 +1629,7 @@ keepSky:
         ldir
 .zero:  xor a
         ld (skyStill),a
-.all:   ld a,(bufno)            ; hide everything
-        add a,a
-        add a,high DLIST
-        ld h,a
-        ld l,0
+.all:   ld hl,DLIST             ; hide everything
         ld (dlist),hl
         ret                     ; no carry
 
@@ -1688,7 +1646,7 @@ keepSky:
         EDUP
 .sp:    ld sp,0
         ld b,high DMG
-.run:   ld a,(de)               ; page of the colours: #D8 or #D9
+.run:   ld a,(de)               ; page of the colours: #58 or #59
         or a
         jr z,.found
         inc de
@@ -1701,7 +1659,7 @@ keepSky:
         add hl,hl
         add hl,hl
         add hl,hl
-        ld l,h                  ; #C0 + row
+        ld l,h                  ; #C0 + row = low DMG + row
         ld h,b
         ld a,(hl)
         cp c

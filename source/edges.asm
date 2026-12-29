@@ -24,13 +24,21 @@
 FT_Y        EQU 128
 FT_X        EQU 192
 
-    MACRO EXPOS                 ; 46 T: H = column page, A = mask from the edge to the right
+    MACRO EXPOS                 ; H = column page, A = mask from the edge to the right
         exx
         ld c,l
         ld a,h
         exx
         ld h,a
         exx
+        ld a,c                  ; mask = #FF >> (pixel in cell), 8-byte table
+        rrca
+        rrca
+        rrca
+        and 7
+        add a,low fmaskTab
+        ld c,a
+        ld b,high fmaskTab
         ld a,(bc)
         add hl,de
         exx
@@ -111,13 +119,40 @@ FT_X        EQU 192
     ENDM
 ; HL -> list of (face A, face B, FT_Y+vertex P, FT_Y+vertex Q), ends with 255. P to Q is
 ; the direction in which the outline of face A runs (clockwise when A is visible).
+; C = pattern, IXH = parity of last line -> B = pattern of the line before last,
+; C = pattern of the last line. Even lines repeat the high nibble, odd the low.
+expandPat:
+        ld a,c
+        and #F0
+        ld b,a
+        ld a,c
+        rrca
+        rrca
+        rrca
+        rrca
+        and #0F
+        or b
+        ld b,a                  ; even expansion
+        ld a,c
+        and #0F
+        ld c,a
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        or c
+        ld c,a                  ; odd expansion
+        ld a,ixh
+        or a
+        ret nz                  ; last line odd: B = even (before), C = odd (last)
+        ld a,b                  ; last line even: swap
+        ld b,c
+        ld c,a
+        ret
 drawEdges:
         ld a,(hl)               ; an empty list?
         inc a
         ret z
-        exx
-        ld b,high FMASK
-        exx
 .next:  ld d,high FTAB
 .nx2:   ld e,(hl)
         inc hl
@@ -162,8 +197,8 @@ drawEdges:
         ld a,(de)
         rra
         ld a,0
-        adc a,high EXPAND       ; the unrolled loops end with their second pattern:
-        ld ixh,a                ; which one that is depends on the last line
+        adc a,0                 ; parity of the last line: which pattern ends it
+        ld ixh,a
         ld a,(hl)
         ld ixl,a                ; IXL = first line
         set 6,l
@@ -210,25 +245,62 @@ drawEdges:
         ; ---- kernel: the outline goes to the empty side
         ld a,b
         or a
-        ld a,d
-        jr nz,.kx
-        add a,64
-.kx:    ld h,high EDGEENT
-        ld l,a
-        ld a,(hl)
-        set 7,l
-        ld h,(hl)
-        ld l,a
-        ld (.go+1),hl
-        ld a,ixh                ; patterns of the two kinds of lines
-        ld h,a
-        ld l,c
-        ld b,(hl)
-        inc h
-        ld c,(hl)
+        ld (.or+1),a            ; 0 = linesOr, else linesXor
+        call expandPat          ; patterns of the two kinds of lines
         ld a,ixl
         ld l,a
-.go:    jp 0
+.kernel:
+        ld a,d
+        rra
+        jp c,.odd
+.or:    ld a,0
+        or a
+        jp z,.evenOr
+.evenX: LINEXOR b
+        dec d
+        jp z,.passEnd
+        LINEXOR c
+        dec d
+        jp nz,.evenX
+        jp .passEnd
+.odd:   ld a,(.or+1)
+        or a
+        jp z,.oddOr
+.oddX:  LINEXOR c
+        dec d
+        jp z,.passEnd
+        LINEXOR b
+        dec d
+        jp nz,.oddX
+        jp .passEnd
+.evenOr: LINEOR b
+        dec d
+        jp z,.passEnd
+        LINEOR c
+        dec d
+        jp nz,.evenOr
+        jp .passEnd
+.oddOr: LINEOR c
+        dec d
+        jp z,.passEnd
+        LINEOR b
+        dec d
+        jp nz,.oddOr
+.passEnd:
+        ld a,(edgeLeft)
+        or a
+        jr z,.back
+        cp 33
+        jr c,.lastPass
+        sub 32
+        ld (edgeLeft),a
+        ld d,32
+        jp .kernel
+.lastPass:
+        ld d,a
+        xor a
+        ld (edgeLeft),a
+        jp .kernel
 .back:  pop hl
         ld a,(hl)
         inc a
@@ -298,45 +370,13 @@ drawEdges:
         cp 33
         ld a,h
         jp c,.step
-        ; more than 32 lines: the kernel runs several times
-        push hl
-        ld hl,.again
-        ld (linesXor.end+1),hl
-        ld (linesOr.end+1),hl
-        ld a,b
-        or a
-        ld hl,linesXor
-        jr nz,.lk
-        ld hl,linesOr
-.lk:    ld (.agj+1),hl
-        pop hl
+        ; more than 32 lines: the kernel runs in passes of 32
         ld a,d
-        dec a
-        ld l,a
-        rlca
-        rlca
-        rlca
-        and 3
-        ld (.pass+1),a
-        ld a,l
-        and 31
-        inc a
-        ld d,a
+        sub 32
+        ld (edgeLeft),a
+        ld d,32
         ld a,h
         jp .step
-.again:
-.pass:  ld a,0
-        dec a
-        ld (.pass+1),a
-        jr nz,.agj
-        ld de,.back2
-        ld (linesXor.end+1),de
-        ld (linesOr.end+1),de
-.agj:   jp 0
-.back2: ld de,.back
-        ld (linesXor.end+1),de
-        ld (linesOr.end+1),de
-        jp .back
 
         ; ---- flat edge: at every line the outline covers the run from x(i) to x(i+1).
         ; One end of the run gets a full pattern, the other one the inverted XOR.
@@ -414,17 +454,13 @@ drawEdges:
         ex af,af'
         xor b
         add a,a
-        ld a,ixh
-        ld h,a
         ld a,c
         cpl                     ; inverted XOR pattern
         jr nc,.kindG
 
         ; --- F: open with 255, close with the inverted pattern
-        ld l,a
-        ld b,(hl)
-        inc h
-        ld c,(hl)               ; C = last line, B = the one before
+        ld c,a
+        call expandPat          ; C = last line, B = the one before
         exx
         ld a,h
         add hl,de
@@ -457,10 +493,8 @@ drawEdges:
         jp .back
 
         ; --- G: open with the inverted pattern, close with 255
-.kindG: ld l,a
-        ld b,(hl)
-        inc h
-        ld c,(hl)               ; C = last line, B = the one before
+.kindG: ld c,a
+        call expandPat          ; C = last line, B = the one before
         exx
         ld a,h
         add hl,de
@@ -517,7 +551,14 @@ drawEdges:
         and #1F
         add a,high POLYBUF
         ld h,a
-        ld d,high FMASK
+        ld a,e
+        rrca
+        rrca
+        rrca
+        and 7
+        add a,low fmaskTab
+        ld e,a
+        ld d,high fmaskTab
         ld a,(de)
         ld e,a
 .fy:    ld l,0
@@ -530,18 +571,7 @@ drawEdges:
         ld (hl),a
         ret
 
-linesXor:
-        DUP 16
-        LINEXOR b
-        LINEXOR c
-        EDUP
-.end:   jp drawEdges.back
-linesOr:
-        DUP 16
-        LINEOR b
-        LINEOR c
-        EDUP
-.end:   jp drawEdges.back
+edgeLeft: DB 0
 
 ; D steps, the last one uses pattern B (F) or C (G)
 stepsF: bit 0,d

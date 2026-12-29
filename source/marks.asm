@@ -95,20 +95,7 @@ skull:  call ballSetup
         ld (ix+2),c
         ld (ix+3),d
         call .head
-.teeth: ld a,(ballNo)
-        cp TEETH
-        ret c
-.face:  ld a,0                  ; do we see the face?
-        cp -10
-        ret nc
-        cp 128
-        ret c
-        ld hl,FTAB+FT_X+SKV+4
-        call tooth
-        ld l,FT_X+SKV+6
-        call tooth
-        ld l,FT_X+SKV+8
-        jp tooth
+.teeth: ret                     ; teeth cut for 48K
 
 .jaw:   ld a,(WX+SKV)
         ld (ix+1),a
@@ -143,7 +130,6 @@ skull:  call ballSetup
         add a,d
         neg
         add a,b
-        ld (.face+1),a
         push af
         ld a,(cRz)
         sra a
@@ -361,62 +347,3 @@ mark:   ex af,af'
 .last:  ld a,0
         ret
 
-; a black line between two neighbouring points of the skull, at most 6 pixels in either
-; direction: HL -> x of both
-tooth:  push hl
-        ld d,(hl)
-        inc l
-        ld a,(hl)
-        dec l
-        res 6,l
-        ld e,(hl)
-        inc l
-        ld h,(hl)               ; D, E - A, H
-        ld c,0
-        ld l,a
-        sub d
-        jr nc,.x
-        neg
-        inc c
-        ld d,l                  ; the left end
-.x:     cp 7
-        jr c,.x6
-        ld a,6
-.x6:    ld b,a
-        ld a,h
-        sub e
-        jr nc,.y
-        neg
-        inc c
-        ld e,h
-.y:     cp 7
-        jr c,.y6
-        ld a,6
-.y6:    ld (ix+1),d
-        ld (ix+2),e
-        ld l,a
-        add a,a
-        add a,a
-        add a,a
-        sub l
-        add a,b
-        ld e,a
-        ld d,0
-        ld hl,markLines
-        push hl
-        add hl,de
-        ld a,(hl)
-        pop hl
-        ld e,49
-        add hl,de
-        ld e,a
-        add hl,de
-        add hl,de
-        inc hl
-        ld a,c
-        ld c,(hl)
-        inc hl
-        rra
-        call mark.runs
-        pop hl
-        ret

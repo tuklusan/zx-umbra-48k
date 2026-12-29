@@ -177,7 +177,7 @@ drawShip:
         ld l,(iy+O_SX)          ; the centre goes to 64 + (x & 7) in the buffer
         ld a,(iy+O_SX+1)
         and 7
-        add a,64
+        add a,56
         ld (perspective.bx1+1),a
         ld (perspective.bx2+1),a
         ld h,a
@@ -195,7 +195,7 @@ drawShip:
         ld l,(iy+O_SY)
         ld a,(iy+O_SY+1)
         and 7
-        add a,64
+        add a,56
         ld (perspective.by1+1),a
         ld (perspective.by2+1),a
         ld h,a
@@ -247,37 +247,77 @@ drawShip:
         jp nc,.noX
         pop af
         jp nc,drawBalls         ; no edge in view: maybe a ball at the end of a wing is
+        ; ---- the box must fit the 15-column buffer (and its 128 lines): a ship
+        ; whose axes have grown too long would otherwise draw over the tables
+        ; behind the buffer. Skip its polygons this picture; the balls still show.
+        ld hl,pbC0
+        ld a,(hl)
+        inc hl
+        add a,(hl)
+        cp 16
+        jp nc,drawBalls
+        inc hl
+        ld a,(hl)
+        inc hl
+        add a,(hl)
+        cp 17
+        jp nc,drawBalls
 
         ; ---- faces: visible? how bright?
         ld hl,(mdlFaces)
         call faces
-        ; ---- details: more points, patterns of the decals
-        ld hl,0
-        ld a,(iy+O_SCALE)
-        cp DETSCALE
-        jr c,.nodet
-        ld a,(detail)
-        or a
-        jr z,.nodet
-        ld hl,(mdlDet)
-        ld a,h
-        or a
-        call nz,details
-.nodet: push hl
+        ; painted details cut for 48K
         ld hl,(mdlEdges)
         call drawEdges
         ld hl,(mdlDots)
         call drawDots
-        pop hl
-        ld a,h
-        or a
-        jr z,.out
-        call drawEdges
-        ld hl,(dotList2)
-        call drawDots
-.out:   jp shipOut
+        jp shipOut
 .noX:   pop af
         jp drawBalls
+
+; B = material (2 = hull, 3 = dark), C = signed light -> A = dither pattern
+shadePat:
+        ld a,c
+        or a
+        jp m,.p80
+        ld a,b
+        cp 3
+        ld a,c
+        jr z,.dark
+        cp 10
+        jr c,.p80
+        cp 24
+        jr c,.p82
+        cp 38
+        jr c,.pa1
+        cp 53
+        jr c,.pa5
+        cp 67
+        jr c,.pad
+        cp 81
+        jr c,.pd7
+        ld a,#FF
+        ret
+.dark:  cp 25
+        jr c,.p80
+        cp 53
+        jr c,.p82
+        cp 80
+        jr c,.pa1
+        cp 108
+        jr c,.pa5
+.pad:   ld a,#AD
+        ret
+.p80:   ld a,#80
+        ret
+.p82:   ld a,#82
+        ret
+.pa1:   ld a,#A1
+        ret
+.pa5:   ld a,#A5
+        ret
+.pd7:   ld a,#D7
+        ret
 
 ; ---------------------------------------------------------------- faces
 ; HL -> records: type (0 = end, 1 = plate, 2 = face of a body), corners a, b, c, three entries
@@ -343,7 +383,7 @@ faces:
         or a
         jr z,.glow
         ld b,a
-        ld a,(bc)
+        call shadePat
 .put:   ld e,(hl)
         inc hl
         ld (de),a
@@ -396,77 +436,11 @@ faces:
         ld (de),a
         ld b,(hl)
         inc hl
-        ld a,(bc)
+        call shadePat
         ld e,(hl)
         inc hl
         ld (de),a
         jp .thin
-
-; ---------------------------------------------------------------- painted details
-; HL -> points halfway between two others (a, b; 0 = end), then patterns of decals: host,
-; AND, XOR, number (0 = end), then the address of their edges. Result: HL -> edges
-details:
-        ld a,(nverts)
-        add a,FT_Y
-        ld ixl,a
-        ld d,high FTAB
-.mid:   ld a,(hl)
-        inc hl
-        or a
-        jr z,.ops
-        ld e,a
-        ld a,(de)
-        ld c,a
-        res 6,e
-        ld a,(de)
-        ld b,a
-        ld e,(hl)
-        inc hl
-        ld a,(de)
-        add a,c
-        rra
-        ld c,a
-        res 6,e
-        ld a,(de)
-        add a,b
-        rra
-        ld e,ixl
-        ld (de),a
-        set 6,e
-        ld a,c
-        ld (de),a
-        inc ixl
-        jp .mid
-.ops:   ld a,(hl)
-        inc hl
-        or a
-        jr z,.end
-        ld e,a
-        ld a,(de)
-        or a
-        jr z,.zero              ; the host is not visible
-        and (hl)
-        inc hl
-        xor (hl)
-        inc hl
-.store: ld e,(hl)
-        inc hl
-        ld (de),a
-        jr .ops
-.zero:  inc hl
-        inc hl
-        jr .store
-.end:   ld e,(hl)
-        inc hl
-        ld d,(hl)
-        inc hl
-        ld a,(hl)
-        inc hl
-        ld h,(hl)
-        ld l,a
-        ld (dotList2),hl
-        ex de,hl
-        ret
 
 ; ---------------------------------------------------------------- balls
 ; HL -> number, then vertex, radius, kind, host face for each one: from the nose to the tail,
@@ -624,11 +598,11 @@ boxY:   ld bc,VLINES/2
         jp m,boxX.yes
         cp VROWS
         ret
-cell8:  DUP 5                   ; HL / 8 - 8
+cell8:  DUP 5                   ; HL / 8 - 7 (buffer centre is 56)
         add hl,hl
         EDUP
         ld a,h
-        sub 8
+        sub 7
         ret
 
 ; ---------------------------------------------------------------- plasma ball, missile (IY)
@@ -638,7 +612,7 @@ drawShot:
         ld ix,SPRLIST
         ld a,(iy+O_SX+1)
         and 7
-        add a,64
+        add a,56
         ld (ix+1),a
         ld l,(iy+O_SX+1)
         ld h,(iy+O_SX+2)
@@ -648,7 +622,7 @@ drawShot:
         ld (pbCol),a
         ld a,(iy+O_SY+1)
         and 7
-        add a,64
+        add a,56
         ld (ix+2),a
         ld l,(iy+O_SY+1)
         ld h,(iy+O_SY+2)
@@ -684,16 +658,32 @@ perspective:
         ld ixl,a
         exx
         ld hl,WZ
-        ld d,high PERSPT
+        ld d,high RCS
         ld bc,WX
         exx
 .v:     exx
         ld e,(hl)
         inc l
+        ld a,e
+        add a,64                ; m = 192+z, z = index-128
+        jr c,.pbig
+        cp 129
+        jr c,.pmax
+        ld e,a
+        ld a,(de)               ; RCS[m] = 24576/m
+        sub 128
+        jr .pgot
+.pmax:  ld a,63
+        jr .pgot
+.pbig:  srl a
+        add a,128
+        ld e,a
         ld a,(de)
-        exx
+        srl a
+        sub 128
+.pgot:  exx
         or a
-        jr z,.same
+        jp z,.same
         ld c,a
         exx
         ld a,(bc)
@@ -720,8 +710,6 @@ perspective:
         ld a,c                  ; the other coordinate is 64 bytes away
         xor FT_X^FT_Y
         ld c,a
-        exx
-        exx
         ld a,(bc)
         exx
 .by1:   sub 0
@@ -751,7 +739,7 @@ perspective:
         inc c
         exx
         dec ixl
-        jr nz,.v
+        jp nz,.v
         ret
 
 PERSPMIN    EQU 40

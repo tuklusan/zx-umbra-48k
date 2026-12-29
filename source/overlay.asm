@@ -19,15 +19,29 @@ plot:   ld c,a
         ld h,high BITS
         ld c,(hl)
 ; E = line, B = column, C = pixels
-.mask:  ld h,high YLO
-        ld l,e
-        ld a,(hl)
-        add a,b
-        inc h
-        ld d,(hl)               ; page of the pixel line
-        inc h
-        ld h,(hl)
-        ld l,a
+.mask:  ld a,e
+        and #38
+        add a,a
+        add a,a
+        or b
+        ld l,a                  ; low byte of the cell
+        ld a,e
+        and 7
+        ld d,a
+        ld a,e
+        rrca
+        rrca
+        rrca
+        and #18
+        or d
+        or #40
+        ld d,a                  ; page of the pixel line
+        ld a,e
+        rlca
+        rlca
+        and 1
+        or #58
+        ld h,a                  ; HL = attributes
         ld a,(hl)
         cp SKY
         jr z,.sky
@@ -42,7 +56,13 @@ plot:   ld c,a
         ld (hl),c
         ex de,hl
         ld hl,(dotPtr)
-        dec hl
+        ld a,h                  ; the 128-byte list holds 64 dots; a full list
+        cp high STARLST         ; must not grow into DUSTK below it
+        jr nz,.room
+        ld a,l
+        cp low STARLST+2
+        ret c
+.room:  dec hl
         ld (hl),d
         dec hl
         ld (hl),e
@@ -89,7 +109,7 @@ noteCell:
 CROW        EQU VROWS/2         ; the middle: row 8, between columns 15 and 16
 CPIX        EQU SCR+((CROW&#18)<<8)+((CROW&7)<<5)+16
 CPIX1       EQU SCR+(((CROW-1)&#18)<<8)+(((CROW-1)&7)<<5)+16
-CATT        EQU #D800+CROW*32+16
+CATT        EQU #5800+CROW*32+16
 crosshair:
         ld hl,CATT-32           ; upper mark
         call .cell
@@ -247,72 +267,6 @@ brackets:
 .dx:    ld a,0
         ret
 
-; ---------------------------------------------------------------- cells drawn in advance
-; HL -> number, then address (2) and 8 bytes each; C = colour. On open sky the cell takes
-; the colour, on an object only the pixels are added.
-drawCells:
-        ld b,(hl)
-        inc hl
-.cell:  ld e,(hl)
-        inc hl
-        ld d,(hl)
-        inc hl
-        push bc
-        push de
-        ld a,d
-        rrca
-        rrca
-        rrca
-        and 3
-        or ATTRHI
-        ld d,a
-        push hl
-        call noteCell
-        pop hl
-        ld a,(de)
-        cp SKY
-        jr nz,.other
-        ld a,(litSet)
-        rrca
-        jr nc,.free             ; open sky
-        pop af                  ; or something white: a look at the pixels
-        push af
-        ex de,hl
-        push de
-        ld d,a                  ; D = page of the first line
-        ld e,c
-        call litCell.white
-        pop hl
-        jr .add
-.other: cp DIRTY
-        jr z,.free
-        or a
-        jr z,.free
-.add:   pop de
-        DUP 8
-        ld a,(de)
-        or (hl)
-        ld (de),a
-        inc hl
-        inc d
-        EDUP
-        pop bc
-        djnz .cell
-        ret
-.free:  ld a,c
-        ld (de),a
-        pop de
-        ld a,e
-        DUP 8
-        ldi
-        ld e,a
-        inc d
-        EDUP
-        pop bc
-        dec b
-        jp nz,.cell
-        ret
-
 ; ---------------------------------------------------------------- dust flying by
 ; A grain keeps its direction a, b and comes nearer; its place is the direction times a
 ; magnification that only depends on the depth. In a turn the whole field drifts
@@ -401,17 +355,12 @@ drawDust:
         sra a
         ld (hl),a
         call .abs
-        add a,192
-        ld e,a
-        ld d,high DUSTK
-        ld a,(de)
+        call .ylim
         ld c,a
         dec l
         ld a,(hl)
         call .abs
-        add a,128
-        ld e,a
-        ld a,(de)
+        call .xlim
         cp c
         jr nc,.far
         ld a,c
@@ -426,6 +375,25 @@ drawDust:
         ret p
         neg
         ret
+.ylim:  cp 8                    ; leave-view depth from |y direction|
+        jr nc,.yl1
+        xor a
+        ret
+.yl1:   ld e,a
+        srl a
+        srl a
+        srl a
+        srl a
+        add a,e
+        add a,e
+        sub 7
+        ret
+.xlim:  cp 16                   ; leave-view depth from |x direction|
+        jr nc,.xl1
+        xor a
+        ret
+.xl1:   sub 7
+        ret
 ; HL -> grain, A = depth: one or two pixels
 .dot:   push hl
         ld e,a
@@ -437,28 +405,12 @@ drawDust:
         ld b,(hl)
         inc l
         ld a,(hl)
-        ld h,high DUSTSQ
-        ld d,a
-        add a,c
-        ld l,a
-        ld e,(hl)
-        ld a,d
-        sub c
-        ld l,a
-        ld a,e
-        sub (hl)
+        call .prod
 .driftY: add a,0
         add a,VLINES/2
         ld d,a                  ; line
         ld a,b
-        add a,c
-        ld l,a
-        ld e,(hl)
-        ld a,b
-        sub c
-        ld l,a
-        ld a,e
-        sub (hl)
+        call .prod
 .driftX: add a,0
         add a,128
         ld e,d
@@ -487,4 +439,65 @@ drawDust:
         ld b,a
         call plot.mask
 .no:    pop hl
+        ret
+.prod:  MUL16                   ; A = direction * magnification / 8
+        ex de,hl
+        or a
+        sbc hl,de
+        sra h
+        rr l
+        sra h
+        rr l
+        ld a,l
+        ret
+
+; ---------------------------------------------------------------- laser bolts
+; A = age 0..7: two streaks converging from the lower corners to the centre
+drawBolt:
+        ld b,a
+        xor a
+        ld (plot.over),a
+        ld a,b
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        sub b
+        sub b                   ; 14*age
+        ld c,a
+        add a,16
+        ld d,a                  ; left x
+        ld a,240
+        sub c
+        ld e,a                  ; right x
+        ld a,b
+        add a,a
+        add a,a
+        add a,a
+        sub b                   ; 7*age
+        ld c,a
+        ld a,120
+        sub c
+        ld c,a                  ; y
+        ld a,8
+        sub b
+        ld b,a                  ; length
+.bl:    push bc
+        push de
+        ld a,d
+        ld e,c
+        push de
+        call plot
+        pop de
+        ld a,e
+        ld e,c
+        call plot
+        pop de
+        pop bc
+        inc d
+        inc d
+        dec e
+        dec e
+        dec c
+        djnz .bl
         ret

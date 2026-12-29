@@ -102,95 +102,6 @@ KESTREL_balls:
         DB FT_X+11,20,3,1
         DB FT_X+10,33,8,61
         DB FT_X+11,20,3,1
-; ---- KESTREL_L
-M_KESTREL_L:
-        DB 5,7,52,7
-        DW KESTREL_L_path,KESTREL_L_faces,KESTREL_L_edges,KESTREL_L_det,KESTREL_L_dots,KESTREL_L_balls
-KESTREL_L_path:                     ; 701 T per coordinate
-        ld hl,(axN)
-        ld d,h
-        ld e,l
-        add hl,hl
-        add hl,de
-        ld (axT+0),hl
-        ld hl,(axR)
-        ld d,h
-        ld e,l
-        add hl,hl
-        add hl,de
-        add hl,hl
-        add hl,de
-        ld (axT+2),hl
-        ld hl,(axN)
-        ld d,h
-        ld e,l
-        add hl,hl
-        add hl,hl
-        add hl,de
-        add hl,hl
-        ld (axT+4),hl
-        ld hl,(axO)
-        ld (ix+6),h
-        ld bc,(axU)
-        ld de,(axT+0)
-        add hl,bc
-        add hl,bc
-        add hl,bc
-        or a
-        sbc hl,de
-        ld de,(axT+2)
-        add hl,de
-        ld (ix+1),h
-        or a
-        sbc hl,de
-        or a
-        sbc hl,de
-        ld (ix+4),h
-        ld de,(axR)
-        add hl,de
-        add hl,de
-        add hl,de
-        or a
-        sbc hl,bc
-        or a
-        sbc hl,bc
-        ld bc,(axT+4)
-        add hl,bc
-        ld (ix+5),h
-        add hl,de
-        add hl,de
-        add hl,de
-        or a
-        sbc hl,bc
-        ld (ix+3),h
-        add hl,de
-        add hl,de
-        ld (ix+0),h
-        add hl,de
-        add hl,de
-        add hl,de
-        add hl,bc
-        ld (ix+2),h
-        ret
-KESTREL_L_faces:
-        DB 1,FT_X+0,FT_X+2,FT_X+1,103,117,122,high shadeHull,1,high shadeDark,2
-        DB 1,FT_X+3,FT_X+4,FT_X+5,105,117,122,high shadeHull,3,high shadeDark,4
-        DB 0
-KESTREL_L_edges:
-        DB 1,2,FT_Y+2,FT_Y+1
-        DB 1,2,FT_Y+1,FT_Y+0
-        DB 1,2,FT_Y+0,FT_Y+2
-        DB 3,4,FT_Y+3,FT_Y+4
-        DB 3,4,FT_Y+4,FT_Y+5
-        DB 3,4,FT_Y+5,FT_Y+3
-        DB 255
-KESTREL_L_det EQU 0
-KESTREL_L_dots:
-        DB 255
-KESTREL_L_balls:
-        DB 1
-        DB FT_X+6,33,8,61
-        DB FT_X+6,33,8,61
 ; ---- LANCER
 M_LANCER:
         DB 5,6,50,6
@@ -263,46 +174,7 @@ LANCER_edges:
         DB 3,4,FT_Y+2,FT_Y+4
         DB 4,5,FT_Y+2,FT_Y+3
         DB 255
-LANCER_det:
-        DB FT_X+0,FT_X+4
-        DB FT_X+0,FT_X+1
-        DB FT_X+6,FT_X+7
-        DB FT_X+4,FT_X+7
-        DB FT_X+4,FT_X+6
-        DB FT_X+0,FT_X+3
-        DB FT_X+6,FT_X+11
-        DB FT_X+4,FT_X+11
-        DB FT_X+1,FT_X+7
-        DB FT_X+1,FT_X+4
-        DB FT_X+1,FT_X+15
-        DB FT_X+3,FT_X+11
-        DB FT_X+3,FT_X+4
-        DB FT_X+3,FT_X+18
-        DB 0
-        DB 1,255,255,6
-        DB 2,255,255,7
-        DB 0
-        DW LANCER_dedges,LANCER_ddots
-LANCER_dedges:
-        DB 63,1,FT_Y+6,FT_Y+8
-        DB 63,1,FT_Y+8,FT_Y+9
-        DB 63,1,FT_Y+9,FT_Y+10
-        DB 63,1,FT_Y+10,FT_Y+6
-        DB 63,2,FT_Y+10,FT_Y+13
-        DB 63,2,FT_Y+13,FT_Y+12
-        DB 63,2,FT_Y+12,FT_Y+6
-        DB 63,2,FT_Y+6,FT_Y+10
-        DB 6,1,FT_Y+7,FT_Y+14
-        DB 6,1,FT_Y+14,FT_Y+16
-        DB 6,1,FT_Y+16,FT_Y+15
-        DB 6,1,FT_Y+15,FT_Y+7
-        DB 7,2,FT_Y+18,FT_Y+19
-        DB 7,2,FT_Y+19,FT_Y+17
-        DB 7,2,FT_Y+17,FT_Y+11
-        DB 7,2,FT_Y+11,FT_Y+18
-        DB 255
-LANCER_ddots:
-        DB 255
+LANCER_det EQU 0
 LANCER_dots:
         DB 61,FT_LAMP+3,FT_Y+1
         DB 61,FT_LAMP+4,FT_Y+3
@@ -311,86 +183,6 @@ LANCER_balls:
         DB 1
         DB FT_X+5,22,3,3
         DB FT_X+5,22,3,3
-; ---- LANCER_L
-M_LANCER_L:
-        DB 5,5,50,5
-        DW LANCER_L_path,LANCER_L_faces,LANCER_L_edges,LANCER_L_det,LANCER_L_dots,LANCER_L_balls
-LANCER_L_path:                     ; 548 T per coordinate
-        ld hl,(axR)
-        ld d,h
-        ld e,l
-        add hl,hl
-        add hl,de
-        add hl,hl
-        add hl,de
-        ld (axT+0),hl
-        ld hl,(axN)
-        ld d,h
-        ld e,l
-        add hl,hl
-        add hl,hl
-        add hl,de
-        ld (axT+2),hl
-        ld hl,(axN)
-        ld d,h
-        ld e,l
-        add hl,hl
-        add hl,hl
-        add hl,hl
-        add hl,de
-        ld (axT+4),hl
-        ld hl,(axO)
-        ld bc,(axT+0)
-        ld de,(axT+2)
-        or a
-        sbc hl,bc
-        or a
-        sbc hl,de
-        ld (ix+3),h
-        add hl,bc
-        add hl,bc
-        ld (ix+1),h
-        ld de,(axN)
-        or a
-        sbc hl,bc
-        add hl,de
-        add hl,de
-        ld (ix+2),h
-        ld bc,(axT+4)
-        add hl,de
-        add hl,de
-        add hl,bc
-        ld (ix+0),h
-        ld de,(axU)
-        add hl,de
-        add hl,de
-        or a
-        sbc hl,bc
-        ld (ix+4),h
-        ret
-LANCER_L_faces:
-        DB 2,FT_X+0,FT_X+1,FT_X+4,105,117,123,high shadeHull,1
-        DB 2,FT_X+0,FT_X+4,FT_X+3,103,117,123,high shadeHull,2
-        DB 2,FT_X+1,FT_X+2,FT_X+4,103,116,119,high shadeDark,3
-        DB 2,FT_X+3,FT_X+4,FT_X+2,105,116,119,high shadeDark,4
-        DB 2,FT_X+0,FT_X+3,FT_X+1,104,109,122,high shadeDark,5
-        DB 0
-LANCER_L_edges:
-        DB 1,5,FT_Y+0,FT_Y+1
-        DB 1,3,FT_Y+1,FT_Y+4
-        DB 1,2,FT_Y+4,FT_Y+0
-        DB 2,4,FT_Y+4,FT_Y+3
-        DB 2,5,FT_Y+3,FT_Y+0
-        DB 3,5,FT_Y+1,FT_Y+2
-        DB 3,4,FT_Y+2,FT_Y+4
-        DB 4,5,FT_Y+2,FT_Y+3
-        DB 255
-LANCER_L_det EQU 0
-LANCER_L_dots:
-        DB 61,FT_LAMP+3,FT_Y+1
-        DB 61,FT_LAMP+4,FT_Y+3
-        DB 255
-LANCER_L_balls EQU 0
 ; ---- HAULER
 M_HAULER:
         DB 5,13,33,13
@@ -523,32 +315,7 @@ HAULER_edges:
         DB 9,10,FT_Y+9,FT_Y+8
         DB 9,10,FT_Y+8,FT_Y+3
         DB 255
-HAULER_det:
-        DB FT_X+0,FT_X+3
-        DB FT_X+1,FT_X+3
-        DB FT_X+13,FT_X+14
-        DB FT_X+0,FT_X+1
-        DB FT_X+3,FT_X+16
-        DB FT_X+3,FT_X+13
-        DB FT_X+2,FT_X+3
-        DB FT_X+13,FT_X+19
-        DB FT_X+0,FT_X+2
-        DB FT_X+3,FT_X+21
-        DB 0
-        DB 0
-        DW HAULER_dedges,HAULER_ddots
-HAULER_dedges:
-        DB 63,1,FT_Y+13,FT_Y+15
-        DB 63,1,FT_Y+15,FT_Y+17
-        DB 63,1,FT_Y+17,FT_Y+18
-        DB 63,1,FT_Y+18,FT_Y+13
-        DB 63,2,FT_Y+13,FT_Y+20
-        DB 63,2,FT_Y+20,FT_Y+22
-        DB 63,2,FT_Y+22,FT_Y+18
-        DB 63,2,FT_Y+18,FT_Y+13
-        DB 255
-HAULER_ddots:
-        DB 255
+HAULER_det EQU 0
 HAULER_dots:
         DB 255
 HAULER_balls:
@@ -565,108 +332,6 @@ HAULER_balls:
         DB FT_X+10,22,3,4
         DB FT_X+11,22,3,4
         DB FT_X+12,19,3,4
-; ---- HAULER_L
-M_HAULER_L:
-        DB 5,7,42,7
-        DW HAULER_L_path,HAULER_L_faces,HAULER_L_edges,HAULER_L_det,HAULER_L_dots,HAULER_L_balls
-HAULER_L_path:                     ; 799 T per coordinate
-        ld hl,(axN)
-        add hl,hl
-        add hl,hl
-        add hl,hl
-        ld (axT+0),hl
-        ld hl,(axR)
-        ld d,h
-        ld e,l
-        add hl,hl
-        add hl,de
-        add hl,hl
-        add hl,de
-        ld (axT+2),hl
-        ld hl,(axR)
-        ld d,h
-        ld e,l
-        add hl,hl
-        add hl,hl
-        add hl,de
-        ld (axT+4),hl
-        ld hl,(axO)
-        ld bc,(axN)
-        ld de,(axT+0)
-        add hl,bc
-        add hl,de
-        ld (ix+0),h
-        add hl,bc
-        add hl,bc
-        or a
-        sbc hl,de
-        or a
-        sbc hl,de
-        ld bc,(axT+2)
-        ld de,(axU)
-        or a
-        sbc hl,bc
-        or a
-        sbc hl,de
-        ld (ix+5),h
-        add hl,bc
-        add hl,bc
-        ld (ix+4),h
-        ld bc,(axT+4)
-        or a
-        sbc hl,bc
-        add hl,de
-        ld (ix+1),h
-        ld de,(axR)
-        add hl,de
-        or a
-        sbc hl,bc
-        ld (ix+2),h
-        ld bc,(axN)
-        add hl,de
-        add hl,de
-        add hl,bc
-        ld de,(axU)
-        add hl,de
-        add hl,de
-        ld (ix+3),h
-        add hl,de
-        add hl,de
-        add hl,de
-        or a
-        sbc hl,bc
-        or a
-        sbc hl,bc
-        ld (ix+6),h
-        ret
-HAULER_L_faces:
-        DB 2,FT_X+0,FT_X+1,FT_X+3,107,116,122,high shadeHull,1
-        DB 2,FT_X+0,FT_X+3,FT_X+2,101,116,122,high shadeHull,2
-        DB 2,FT_X+0,FT_X+2,FT_X+1,104,109,122,high shadeDark,3
-        DB 2,FT_X+1,FT_X+2,FT_X+3,104,115,119,high shadeDark,4
-        DB 0
-HAULER_L_edges:
-        DB 1,3,FT_Y+0,FT_Y+1
-        DB 1,4,FT_Y+1,FT_Y+3
-        DB 1,2,FT_Y+3,FT_Y+0
-        DB 2,4,FT_Y+3,FT_Y+2
-        DB 2,3,FT_Y+2,FT_Y+0
-        DB 3,4,FT_Y+2,FT_Y+1
-        DB 61,61,FT_Y+1,FT_Y+4
-        DB 61,61,FT_Y+2,FT_Y+5
-        DB 61,61,FT_Y+3,FT_Y+6
-        DB 255
-HAULER_L_det EQU 0
-HAULER_L_dots:
-        DB 255
-HAULER_L_balls:
-        DB 3
-        DB FT_X+5,24,0,61
-        DB FT_X+4,24,0,61
-        DB FT_X+6,20,0,61
-        DB FT_X+6,20,0,61
-        DB FT_X+4,24,0,61
-        DB FT_X+5,24,0,61
 ; ---- SHADE
 M_SHADE:
         DB 5,13,53,13
@@ -798,81 +463,6 @@ SHADE_balls:
         DB 1
         DB FT_X+12,36,9,61
         DB FT_X+12,36,9,61
-; ---- SHADE_L
-M_SHADE_L:
-        DB 5,7,53,7
-        DW SHADE_L_path,SHADE_L_faces,SHADE_L_edges,SHADE_L_det,SHADE_L_dots,SHADE_L_balls
-SHADE_L_path:                     ; 592 T per coordinate
-        ld hl,(axR)
-        ld d,h
-        ld e,l
-        add hl,hl
-        add hl,de
-        add hl,hl
-        add hl,de
-        ld (axT+0),hl
-        ld hl,(axN)
-        ld d,h
-        ld e,l
-        add hl,hl
-        add hl,de
-        add hl,hl
-        ld (axT+2),hl
-        ld hl,(axO)
-        ld (ix+6),h
-        ld bc,(axR)
-        ld de,(axT+0)
-        or a
-        sbc hl,bc
-        or a
-        sbc hl,de
-        ld (ix+4),h
-        or a
-        sbc hl,bc
-        add hl,de
-        add hl,de
-        ld (ix+1),h
-        ld de,(axT+2)
-        or a
-        sbc hl,bc
-        add hl,de
-        ld (ix+0),h
-        or a
-        sbc hl,de
-        or a
-        sbc hl,de
-        ld (ix+2),h
-        ld bc,(axT+0)
-        ld de,(axN)
-        or a
-        sbc hl,bc
-        add hl,de
-        add hl,de
-        ld (ix+3),h
-        ld bc,(axT+2)
-        add hl,de
-        add hl,de
-        add hl,bc
-        ld (ix+5),h
-        ret
-SHADE_L_faces:
-        DB 1,FT_X+0,FT_X+2,FT_X+4,104,117,122,high shadeHull,1,high shadeDark,2
-        DB 0
-SHADE_L_edges:
-        DB 1,2,FT_Y+0,FT_Y+1
-        DB 1,2,FT_Y+1,FT_Y+2
-        DB 1,2,FT_Y+2,FT_Y+3
-        DB 1,2,FT_Y+3,FT_Y+4
-        DB 1,2,FT_Y+4,FT_Y+5
-        DB 1,2,FT_Y+5,FT_Y+0
-        DB 255
-SHADE_L_det EQU 0
-SHADE_L_dots:
-        DB 255
-SHADE_L_balls:
-        DB 1
-        DB FT_X+6,36,9,61
-        DB FT_X+6,36,9,61
 ; ---- ROCK
 M_ROCK:
         DB 5,6,64,6
@@ -961,175 +551,10 @@ ROCK_edges:
         DB 6,8,FT_Y+5,FT_Y+2
         DB 7,8,FT_Y+2,FT_Y+3
         DB 255
-ROCK_det:
-        DB FT_X+4,FT_X+0
-        DB FT_X+6,FT_X+1
-        DB FT_X+7,FT_X+4
-        DB FT_X+7,FT_X+6
-        DB FT_X+7,FT_X+0
-        DB FT_X+0,FT_X+1
-        DB FT_X+7,FT_X+11
-        DB FT_X+7,FT_X+1
-        DB FT_X+4,FT_X+1
-        DB FT_X+7,FT_X+14
-        DB FT_X+4,FT_X+3
-        DB FT_X+16,FT_X+0
-        DB FT_X+17,FT_X+4
-        DB FT_X+17,FT_X+16
-        DB FT_X+17,FT_X+3
-        DB FT_X+3,FT_X+0
-        DB FT_X+17,FT_X+21
-        DB FT_X+17,FT_X+0
-        DB FT_X+17,FT_X+6
-        DB FT_X+1,FT_X+2
-        DB FT_X+25,FT_X+4
-        DB FT_X+26,FT_X+1
-        DB FT_X+26,FT_X+25
-        DB FT_X+26,FT_X+2
-        DB FT_X+2,FT_X+4
-        DB FT_X+26,FT_X+30
-        DB FT_X+26,FT_X+4
-        DB FT_X+1,FT_X+4
-        DB FT_X+26,FT_X+33
-        DB FT_X+4,FT_X+2
-        DB FT_X+35,FT_X+3
-        DB FT_X+36,FT_X+4
-        DB FT_X+36,FT_X+35
-        DB FT_X+36,FT_X+2
-        DB FT_X+2,FT_X+3
-        DB FT_X+36,FT_X+40
-        DB FT_X+36,FT_X+3
-        DB FT_X+36,FT_X+16
-        DB 0
-        DB 1,255,255,9
-        DB 3,255,255,10
-        DB 5,255,255,11
-        DB 7,255,255,12
-        DB 0
-        DW ROCK_dedges,ROCK_ddots
-ROCK_dedges:
-        DB 9,1,FT_Y+8,FT_Y+9
-        DB 9,1,FT_Y+9,FT_Y+10
-        DB 9,1,FT_Y+10,FT_Y+12
-        DB 9,1,FT_Y+12,FT_Y+13
-        DB 9,1,FT_Y+13,FT_Y+15
-        DB 9,1,FT_Y+15,FT_Y+8
-        DB 10,3,FT_Y+18,FT_Y+19
-        DB 10,3,FT_Y+19,FT_Y+20
-        DB 10,3,FT_Y+20,FT_Y+22
-        DB 10,3,FT_Y+22,FT_Y+23
-        DB 10,3,FT_Y+23,FT_Y+24
-        DB 10,3,FT_Y+24,FT_Y+18
-        DB 11,5,FT_Y+27,FT_Y+28
-        DB 11,5,FT_Y+28,FT_Y+29
-        DB 11,5,FT_Y+29,FT_Y+31
-        DB 11,5,FT_Y+31,FT_Y+32
-        DB 11,5,FT_Y+32,FT_Y+34
-        DB 11,5,FT_Y+34,FT_Y+27
-        DB 12,7,FT_Y+37,FT_Y+38
-        DB 12,7,FT_Y+38,FT_Y+39
-        DB 12,7,FT_Y+39,FT_Y+41
-        DB 12,7,FT_Y+41,FT_Y+42
-        DB 12,7,FT_Y+42,FT_Y+43
-        DB 12,7,FT_Y+43,FT_Y+37
-        DB 255
-ROCK_ddots:
-        DB 255
+ROCK_det EQU 0
 ROCK_dots:
         DB 255
 ROCK_balls EQU 0
-; ---- ROCK_L
-M_ROCK_L:
-        DB 5,6,64,6
-        DW ROCK_L_path,ROCK_L_faces,ROCK_L_edges,ROCK_L_det,ROCK_L_dots,ROCK_L_balls
-ROCK_L_path:                     ; 749 T per coordinate
-        ld hl,(axU)
-        add hl,hl
-        add hl,hl
-        ld (axT+0),hl
-        ld hl,(axN)
-        add hl,hl
-        add hl,hl
-        ld (axT+2),hl
-        ld hl,(axR)
-        add hl,hl
-        add hl,hl
-        ld (axT+4),hl
-        ld hl,(axO)
-        ld bc,(axR)
-        ld de,(axT+0)
-        or a
-        sbc hl,bc
-        or a
-        sbc hl,de
-        ld (ix+3),h
-        add hl,bc
-        add hl,bc
-        add hl,de
-        ld de,(axT+2)
-        add hl,de
-        ld (ix+4),h
-        or a
-        sbc hl,bc
-        or a
-        sbc hl,de
-        or a
-        sbc hl,de
-        ld bc,(axU)
-        or a
-        sbc hl,bc
-        ld (ix+5),h
-        ld de,(axT+4)
-        or a
-        sbc hl,de
-        add hl,bc
-        add hl,bc
-        ld bc,(axN)
-        add hl,bc
-        add hl,bc
-        add hl,bc
-        ld (ix+2),h
-        add hl,de
-        add hl,de
-        add hl,bc
-        add hl,bc
-        ld (ix+0),h
-        ld bc,(axU)
-        or a
-        sbc hl,de
-        add hl,bc
-        add hl,bc
-        add hl,bc
-        ld (ix+1),h
-        ret
-ROCK_L_faces:
-        DB 2,FT_X+4,FT_X+0,FT_X+1,106,115,125,high shadeHull,1
-        DB 2,FT_X+1,FT_X+0,FT_X+5,106,115,119,high shadeHull,2
-        DB 2,FT_X+3,FT_X+0,FT_X+4,106,110,124,high shadeHull,3
-        DB 2,FT_X+5,FT_X+0,FT_X+3,107,110,121,high shadeHull,4
-        DB 2,FT_X+4,FT_X+1,FT_X+2,101,114,125,high shadeHull,5
-        DB 2,FT_X+2,FT_X+1,FT_X+5,103,116,119,high shadeHull,6
-        DB 2,FT_X+4,FT_X+2,FT_X+3,101,112,125,high shadeHull,7
-        DB 2,FT_X+3,FT_X+2,FT_X+5,101,111,120,high shadeHull,8
-        DB 0
-ROCK_L_edges:
-        DB 1,3,FT_Y+4,FT_Y+0
-        DB 1,2,FT_Y+0,FT_Y+1
-        DB 1,5,FT_Y+1,FT_Y+4
-        DB 2,4,FT_Y+0,FT_Y+5
-        DB 2,6,FT_Y+5,FT_Y+1
-        DB 3,4,FT_Y+3,FT_Y+0
-        DB 3,7,FT_Y+4,FT_Y+3
-        DB 4,8,FT_Y+3,FT_Y+5
-        DB 5,6,FT_Y+1,FT_Y+2
-        DB 5,7,FT_Y+2,FT_Y+4
-        DB 6,8,FT_Y+5,FT_Y+2
-        DB 7,8,FT_Y+2,FT_Y+3
-        DB 255
-ROCK_L_det EQU 0
-ROCK_L_dots:
-        DB 255
-ROCK_L_balls EQU 0
 ; ---- POD
 M_POD:
         DB 6,7,64,7
@@ -1198,37 +623,6 @@ POD_balls:
         DB 1
         DB FT_X+6,43,0,61
         DB FT_X+6,43,0,61
-; ---- POD_L
-M_POD_L:
-        DB 6,3,64,3
-        DW POD_L_path,POD_L_faces,POD_L_edges,POD_L_det,POD_L_dots,POD_L_balls
-POD_L_path:                     ; 187 T per coordinate
-        ld hl,(axR)
-        add hl,hl
-        add hl,hl
-        ld (axT+0),hl
-        ld hl,(axO)
-        ld bc,(axT+0)
-        or a
-        sbc hl,bc
-        ld (ix+1),h
-        add hl,bc
-        ld (ix+2),h
-        add hl,bc
-        ld (ix+0),h
-        ret
-POD_L_faces:
-        DB 0
-POD_L_edges:
-        DB 61,61,FT_Y+0,FT_Y+1
-        DB 255
-POD_L_det EQU 0
-POD_L_dots:
-        DB 255
-POD_L_balls:
-        DB 1
-        DB FT_X+2,43,0,61
-        DB FT_X+2,43,0,61
 ; ---- STATION
 M_STATION:
         DB 3,25,56,8
@@ -1395,30 +789,7 @@ STATION_edges:
         DB 61,61,FT_Y+20,FT_Y+21
         DB 61,61,FT_Y+22,FT_Y+23
         DB 255
-STATION_det:
-        DB FT_X+0,FT_X+8
-        DB FT_X+1,FT_X+9
-        DB FT_X+2,FT_X+10
-        DB FT_X+3,FT_X+11
-        DB FT_X+4,FT_X+12
-        DB FT_X+5,FT_X+13
-        DB FT_X+6,FT_X+14
-        DB FT_X+7,FT_X+15
-        DB 0
-        DB 0
-        DW STATION_dedges,STATION_ddots
-STATION_dedges:
-        DB 255
-STATION_ddots:
-        DB 61,FT_LAMP+0,FT_Y+25
-        DB 61,FT_LAMP+1,FT_Y+26
-        DB 61,FT_LAMP+2,FT_Y+27
-        DB 61,FT_LAMP+0,FT_Y+28
-        DB 61,FT_LAMP+1,FT_Y+29
-        DB 61,FT_LAMP+2,FT_Y+30
-        DB 61,FT_LAMP+0,FT_Y+31
-        DB 61,FT_LAMP+1,FT_Y+32
-        DB 255
+STATION_det EQU 0
 STATION_dots:
         DB 255
 STATION_balls:
@@ -1522,17 +893,17 @@ SKULLPTS_path:                     ; 180 + 379 + 536 T per coordinate
         ret
 modelTab:
         DW M_KESTREL
-        DW M_KESTREL_L
+        DW M_KESTREL   ; far model cut for 48K
         DW M_LANCER
-        DW M_LANCER_L
+        DW M_LANCER   ; far model cut for 48K
         DW M_HAULER
-        DW M_HAULER_L
+        DW M_HAULER   ; far model cut for 48K
         DW M_SHADE
-        DW M_SHADE_L
+        DW M_SHADE   ; far model cut for 48K
         DW M_ROCK
-        DW M_ROCK_L
+        DW M_ROCK   ; far model cut for 48K
         DW M_POD
-        DW M_POD_L
+        DW M_POD   ; far model cut for 48K
         DW M_STATION
 MD_KESTREL EQU 0
 MD_KESTREL_L EQU 1

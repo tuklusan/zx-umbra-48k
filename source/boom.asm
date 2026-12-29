@@ -138,13 +138,13 @@ prepBoom:
         ret
 .cell:  ld a,l                  ; pixel HL -> cell A for the corner of the buffer, C = place in there
         and 7
-        add a,64
+        add a,56
         ld c,a
         DUP 5
         add hl,hl
         EDUP
         ld a,h
-        sub 8
+        sub 7
         ret
 ; the white-hot middle of the sun, a glow like the puffs. It is drawn before all ships (litSet = 0),
 ; so it only colours cells that the sun fills completely, and its edge never shows a cell

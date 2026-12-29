@@ -18,9 +18,7 @@
         or (hl)
     ENDM
 polyBlit:
-        ld a,(scrport)
-        PAGEIN
-        ; ---- columns of the box
+        ; ---- columns of the box (48K: the one screen is always there)
         ld a,(pbC0)
         add a,high POLYBUF
         ld (.first+1),a
@@ -159,6 +157,9 @@ polyBlit:
         ld b,a                  ; D = first column, B = columns to draw
         dec a
         jp z,oneCell            ; perhaps only a lamp
+        ld a,b
+        cp 19                   ; .fast is unrolled for at most 18 columns;
+        jp nc,.clipx            ; a wider row would enter before the loop
 .sel:   jp .fast
 .fast:  ; ---- the whole row is on the screen: entry points of the unrolled loops, 5 bytes per column
         ld a,b
@@ -280,10 +281,7 @@ polyBlit:
         sub l                   ; room on the screen
         cp h
         jr c,.k2
-        ld a,e
-        or a
-        jp z,.fast              ; this row fits completely
-        jr .k3
+        jr .k3                  ; fits, but .fast cannot take a wide row
 .k2:    ld h,a
 .k3:    ld a,h                  ; H = visible columns
         ld (.kv+1),a

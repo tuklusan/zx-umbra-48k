@@ -24,15 +24,8 @@ leave:      DB 0                ; <> 0: the scene is over
 timer:      DW 0                ; ticks since the scene began
 picNo:      DB 0
 swing:      DB 0
-; ---- the ship on the title page (parade.asm)
 paradeNo:   DB 0
-showT:      DB 0                ; ticks since it came
-showWay:    DW 0                ; way along its nose from the middle, < 0: still to go
-showLean:   DB 0                ; how much it banks
-showDir:    DW 0                ; where the nose points to, 8.8; the next two follow
-showSpin:   DB 0                ; how fast it turns, < 0: to the left
-showZ:      DB 0                ; distance of the middle / 256
-showSin:    DS 6                ; sine and cosine of direction, tilt, bank
+showT:      DB 0
 msgTime:    DB 0
 instNo:     DB 0
 last:       DS 15               ; what the instruments show

@@ -277,16 +277,20 @@ winding:
         xor e
         xor l
         jp m,.diff
-        ld a,l
-        ld h,high LOGT
-        ld l,b
-        ld b,(hl)
-        ld l,d
-        ld d,(hl)
-        ld l,c
-        ld c,(hl)
-        ld l,e
-        ld e,(hl)
+        push af                 ; sign of B*D
+        ld a,b
+        call logAbs
+        ld b,a
+        ld a,d
+        call logAbs
+        ld d,a
+        ld a,c
+        call logAbs
+        ld c,a
+        ld a,e
+        call logAbs
+        ld e,a
+        pop af
         rla                     ; both negative: the smaller product wins
         jr c,.neg
         ld a,c
@@ -310,3 +314,19 @@ winding:
         rla
         ld a,64
         ret
+
+; A = signed byte -> A = log table of |A| (129 entries at LOGT)
+logAbs: push hl
+        or a
+        jp p,.p
+        neg
+.p:     ld hl,LOGT
+        add a,l
+        ld l,a
+        adc a,h
+        sub l
+        ld h,a
+        ld a,(hl)
+        pop hl
+        ret
+

@@ -1,8 +1,8 @@
 ; ============================================================================
 ;  Shared constants and macros
 ; ============================================================================
-SCR         EQU #C000           ; the back buffer is always paged here (bank 5 or 7)
-ATTRHI      EQU #D8             ; first attribute page of the back buffer
+SCR         EQU #4000           ; the one screen, drawn direct (48K single buffer)
+ATTRHI      EQU #58             ; first attribute page of the screen
 SKY         EQU #47             ; attribute of open sky: clean cell, may hold stars
 DIRTY       EQU #40             ; black on black: old picture still in the pixels
 NIGHT       EQU #00             ; black on black as well: dark side of a planet
@@ -57,23 +57,12 @@ O_FAST      EQU 61              ; 1 = four times as fast
 O_SIZE      EQU 64
 NOBJ        EQU 8
 
-; paging values (ROM 1 kept in the low slot); the display bit is added at run time
-; (bit 6 means nothing to the port, but it puts A14 high: a +2A or +3 would otherwise take it for port #1FFD)
-P_ROM       EQU #50
-
-; interrupt-safe paging: the ISR restores (curbank) on exit
+; 48K: no paging. BANK/PAGEIN stay as no-ops so call sites keep their shape;
+; no caller needs A or flags from them (checked 2026-12-29).
+P_ROM       EQU 0
     MACRO PAGEIN
-        ld (curbank),a
-        out (#FD),a             ; A15..A8 = A = 01xxxxxx, so this is port #7FFD
     ENDM
-
-; page bank n, keeping the current display bit (clobbers A)
     MACRO BANK n
-        di                      ; (a flip between these lines would be lost)
-        ld a,(dispbit)
-        or P_ROM|n
-        PAGEIN
-        ei
     ENDM
 
 ; HL -> field of the object at IY (records never cross a page)

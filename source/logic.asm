@@ -372,8 +372,17 @@ moveSky:
         bit 7,l
         jr z,.norm
         ld l,127
-.norm:  set 7,l                 ; (upper half of the page)
-        ld h,high NORMT
+.norm:  ld a,l
+        cp 32
+        jr nc,.n1
+        ld a,32
+.n1:    sub 32
+        ld hl,NORMT
+        add a,l
+        ld l,a
+        adc a,h
+        sub l
+        ld h,a
         ld e,(hl)
 .k:     ld h,0
         call mul8
@@ -400,6 +409,8 @@ moveSky:
         ld d,a
 .kn:    ld c,0
         call mulS
+        sra h
+        rr l                    ; planet map radius 13, not 26
 .scale: ld a,(ix+SO_R)
         cp 27
         jr c,.s1
@@ -599,7 +610,6 @@ moveObjs:
         jp scaleObj.place
         ALIGN 32
 boomWay:  DB 1,3,5,7,8,9,10,11,12,12,13,13,14,14,15,15
-boomSize: DB 5,8,10,12,13,14,14,14,13,12,10,8,6,4,2,1
 
 ; position += nose * speed
 flyObj: ld c,a
@@ -787,8 +797,15 @@ scaleObj:
         jr c,.max
         djnz .up
 .lim:   cp c
+        jr nc,.max
+        cp 46
         jr c,.ok
+        ld a,45
+        jr .ok
 .max:   ld a,c
+        cp 46
+        jr c,.ok
+        ld a,45
 .ok:    ld (iy+O_SCALE),a
         ld c,(iy+O_MODEL)       ; far away: the simple version
         cp LODSCALE

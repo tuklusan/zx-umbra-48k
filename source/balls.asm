@@ -1,16 +1,24 @@
 ; ============================================================================
-;  Pre-rendered balls and glows
+;  Balls and glows, 48K version
 ;
-;  They go straight onto the screen, over the polygons of their ship. The pictures
-;  lie in bank 7 behind the second screen, so while that bank is paged in, both
-;  screens can be reached: at #4000 and at #C000.
+;  They go straight onto the screen at #4000 (colours at #5800), over the polygons
+;  of their ship.  Nothing is paged: the single screen is always there, so sprBase
+;  and dispbit are not read here any more.
 ;
-;  A column of up to 40 lines is one long piece of code that also knows how to get
-;  from one character row to the next. It is entered at the line inside the row and
-;  left by a RET that is written into it for this ball.
+;  The pictures are stored once, unshifted (data/sprites.inc, at BALLART).  On
+;  every draw the picture is shifted into BALLSCR, column by column like the
+;  stored pictures of the 128K game, and the mask is rebuilt there from the disc
+;  rule dx*dx + dy*dy <= r*r + k (k in ballTab).  A glow goes in the first part
+;  of BALLSCR with an #FF mask behind it, so one column loop draws both.
+;  Big balls still move by two pixels, as before: the shift is
+;  rounded down to even for solid radii from 6 and glow radii from 4.
+;  Stamp marks get their mask bytes computed from the run instead of a table.
+;
+;  drawBalls and shipOut clobber AF, BC, DE, HL, the alternate registers and IYL,
+;  and leave IX on the 255 at the end of the list.  IYH and the stack are kept.
 ; ============================================================================
 ; list of this ship (SPRLIST): kind, x, y in the buffer, radius; for marks: kind, left column,
-; first line, lines and one run per line (first pixel * 8 + last pixel); 255 = end
+; first line, lines and one run per line (first pixel * 8 + last pixel, 63 = empty); 255 = end
 BK_TANK     EQU 0
 BK_BONE     EQU 1               ; brighter
 BK_SHINE    EQU 3               ; glow: only adds light
@@ -19,7 +27,6 @@ BK_SPOT     EQU 5               ; bright mark
 BK_SKULL    EQU 8               ; (in the models only: marks.asm)
 BK_EYE      EQU 9
 BK_HUB      EQU 10
-CHROW       EQU 10              ; bytes of the step to the next character row
 
 ; A = colour of a ship or a fire: polyBlit and the balls draw in it, and glows in front of it know it
     MACRO LITON
@@ -48,103 +55,117 @@ drawBalls:
         ld a,(ix+0)
         inc a
         ret z
-        ld a,(dispbit)          ; bank 7, whichever screen is the hidden one
-        or P_ROM|7
-        PAGEIN
-        ld a,(sprBase)          ; pages of that screen and its colours
-        and #C0
-        ld (ball.page+1),a
-        ld (cells.page+1),a
-        or #18
-        ld (ball.attr+1),a
 .next:  ld a,(ix+0)
         cp BK_HOLE
         jr nc,.mark
         call ball
-        ld bc,4
-        add ix,bc
-        jr .next
+        ld a,4
+        jr .adv
 .mark:  inc a
         ret z
         call stamp
         ld a,(ix+3)
         add a,4
-        ld c,a
+.adv:   ld c,a
         ld b,0
         add ix,bc
         jr .next
 
-; places in the two pieces of code below by number of lines; both tables lie in one page
-ballAt:
-bl_=0
-        DUP 41
-        DW ballChain+bl_*9+(bl_/8)*CHROW
-bl_=bl_+1
-        EDUP
-glowAt:
-bl_=0
-        DUP 25
-        DW glowChain+bl_*5+(bl_/8)*CHROW
-bl_=bl_+1
-        EDUP
-        ASSERT high ballAt == high $
-
-; IX -> ball
-ball:   ld h,high ballSize
+; IX -> ball.  The picture is expanded into BALLSCR first, then drawn like the
+; stored pictures were: BC -> mask, DE -> picture, column by column.
+ball:   ld a,(ix+3)             ; radius, at most 16
+        cp 17
+        jr c,.req
+        ld a,16
+.req:   ld e,a
+        ld hl,ballSize
+        ld d,0
+        add hl,de
+        ld e,(hl)               ; way into ballTab (bone only to radius 12)
         ld a,(ix+0)
         cp BK_SHINE
-        ld a,(ix+3)             ; radius -> number of the picture
         jr z,.glow
-        ld l,a
-        ld a,cells.solid-cells.kind-2
-        ld (cells.kind+1),a     ; a ball gets black surroundings
-        ld a,low ballAt
-        jr .num
-.glow:  add a,17
-        ld l,a
         xor a
-        ld (cells.kind+1),a
-        ld a,low glowAt
-.num:   ld (.tab+1),a
-        ld a,(hl)
-        ld e,a
-        add a,low ballInfo
-        ld l,a
-        ld b,(hl)               ; B = radius of the picture
+        jr .glowSet
+.glow:  ld a,e                  ; glows stop at radius 8
+        cp 30
+        jr c,.cap
+        ld e,25
+.cap:   ld a,2                  ; expGlow is 0 or 2, for the shift threshold
+.glowSet:
+        ld (expGlow),a
+        ld hl,ballTab           ; radius, k, columns and way into the kind
+        ld d,0
+        add hl,de
+        ld de,expR
+        ld bc,5
+        ldir
+        ld a,(expR)
+        add a,a
+        inc a
+        ld (expN),a             ; lines
+        ld (.st2+1),a           ; (cornerSet reads it there)
         ld a,(ix+1)
-        sub b
-        ld d,a                  ; D = first pixel in the buffer, signed
-        and 7                   ; pictures for 8 positions inside a cell
-        ld l,a
-        add a,b
-        add a,b
+        ld hl,expR
+        sub (hl)
+        ld (expFirst),a         ; first pixel in the buffer, signed
+        and 7
+        ld e,a                  ; position inside a cell
+        ld a,6                  ; big ones move by two pixels: solid from
+        ld hl,expGlow           ; radius 6, glows from radius 4
+        sub (hl)
+        ld c,a
+        ld a,(expR)
+        cp c
+        ld a,e
+        jr c,.shift
+        and 6
+.shift: ld (expShift),a
+        ld hl,expN              ; columns that it touches there
+        add a,(hl)
+        add a,7
         rrca
         rrca
         rrca
         and 7
-        inc a
-        ld c,a                  ; C = columns that it touches there
-        ld a,l
-        add a,a
-        ld l,a
-        ld a,e
-        add a,a
-        add a,a
-        add a,a
-        add a,a
+        ld (expCols),a
+        ld a,(expWc)            ; one column more than the picture is past it
+        ld hl,expCols
+        cp (hl)
+        ld a,#FF
+        jr z,.lastMask
+        xor a
+.lastMask:
+        ld (expLastMask),a
+        ld hl,shiftChain        ; entered so the byte pair shifts by 8-expShift
+        ld a,(expShift)
         add a,l
         ld l,a
-        ld h,high ballPtr
-        ld a,(hl)
-        inc l
-        ld h,(hl)
-        ld l,a
-        push hl                 ; -> mask (or glow)
-        ld a,b
+        jr nc,.chain
+        inc h
+.chain: ld (expand.shiftJp+1),hl
+        ld hl,ballBases         ; the unshifted picture of this kind and size
+        ld a,(ix+0)
         add a,a
-        inc a
+        ld e,a
+        ld d,0
+        add hl,de
+        ld e,(hl)
+        inc hl
+        ld d,(hl)
+        ld hl,(expOfs)
+        add hl,de
+        call expand
+        ld hl,BALLSCR
+        push hl                 ; -> mask (or glow)
+        ld a,(expR)
+        ld b,a                  ; B = radius
+        ld a,(expN)
         ld e,a                  ; E = lines
-        ld (.st2+1),a
+        ld a,(expFirst)
+        ld d,a
+        ld a,(expCols)
+        ld c,a                  ; C = columns
         ld a,d
         sra a
         sra a
@@ -152,33 +173,7 @@ ball:   ld h,high ballSize
         ld hl,pbCol
         add a,(hl)
         ld d,a                  ; D = first column, signed
-        ; ---- the usual case: all of it is in the view
-        cp 32
-        jr nc,.clip
-        add a,c
-        cp 33
-        jr nc,.clip
-        ld a,(pbRow)
-        ld l,a
-        add a,15                ; (the sums below fit 8 bits)
-        cp 31
-        jr nc,.clip
-        ld a,l
-        add a,a
-        add a,a
-        add a,a
-        add a,(ix+2)
-        sub b
-        ld l,a                  ; L = first line
-        add a,e
-        jr c,.clip
-        cp VLINES+1
-        jr nc,.clip
-        xor a
-        ld (.rest+1),a
-        jp .draw
-
-        ; ---- a part of it is outside. The first line, 16 bits signed
+        jr .clip
 .none:  pop hl
         ret
 .clip:  ld a,(ix+2)
@@ -243,15 +238,15 @@ ball:   ld h,high ballSize
         sub b
         ld c,a
         push de
-.st2:   ld de,0
+.st2:   ld de,0                 ; lines of the whole picture (set above)
 .lc:    add hl,de
         djnz .lc
         pop de
         ld d,b
-.left:  ld a,32                 ; ---- on the right?
+.left:  ld a,31                 ; ---- on the right?
         sub d
         jr c,.none
-        jr z,.none
+        inc a                   ; columns to the right edge
         cp c
         jr nc,.right
         ld c,a
@@ -282,43 +277,21 @@ ball:   ld h,high ballSize
         add a,a
         add a,a
         or d
-.page:  or #C0
+.page:  or #40                  ; the screen is at #4000
         ld h,a
         ld l,c
         ld (.scr+1),hl          ; first byte of the picture
         ld a,b
-.attr:  or #D8
+.attr:  or #58                  ; its colours at #5800
         ld b,a                  ; BC -> first cell
-        ; ---- the code for one column: from line D on, it has to stop after E
-        ld a,d
-        add a,e
-        ld e,a
-.tab:   ld a,0
-        ld l,a
-        add a,d
-        add a,d
-        ld (.from+1),a
-        ld a,l
-        add a,e
-        add a,e
-        ld l,a
-        ld h,high ballAt        ; (both tables are in this page)
-        ld a,(hl)
-        inc l
-        ld h,(hl)
-        ld l,a
-        ld (.back+1),hl
-        ld a,(hl)
-        ld (.op+1),a
-        ld (hl),#C9
-.from:  ld hl,(ballAt)
-        ld (.go+1),hl
-        ld (.go2+1),hl
+        ld a,e
+        ld (.lines+1),a         ; lines of one column
         xor a
         ld (corner.ready+1),a
         ld h,b
         ld l,c
-        ld a,e
+        ld a,d
+        add a,e
         add a,7
         rrca
         rrca
@@ -328,23 +301,26 @@ ball:   ld h,high ballSize
         ld a,(cells.kind+1)
         or a
         jr z,.shine
-        ; ---- where the picture lies relative to its mask
-        ld a,(ix+0)
-        add a,a
-        add a,low ballKind
-        ld l,a
-        ld h,high ballKind
-        ld e,(hl)
-        inc l
-        ld d,(hl)
-        pop bc                  ; BC -> mask
+        pop bc                  ; BC -> mask, DE -> picture 100 bytes behind it
         ld h,b
         ld l,c
+        ld de,100
         add hl,de
-        ex de,hl                ; DE -> picture
+        ex de,hl
+        jr .cols
+.shine: pop de                  ; DE -> glow, BC -> the #FF mask behind it
+        ld h,d
+        ld l,e
+        ld bc,100
+        add hl,bc
+        ld b,h
+        ld c,l
+.cols:  push ix
+        ld a,iyl
+        ld ixl,a                ; columns left
 .scr:   ld hl,0
 .col:   push hl
-.go:    call 0
+        call drawCol
 .rest:  ld a,0
         ld l,a
         add a,c
@@ -358,34 +334,254 @@ ball:   ld h,high ballSize
         inc d
 .r2:    pop hl
         inc l
-        dec iyl
+        dec ixl
         jr nz,.col
-.back:  ld hl,0                 ; the code gets its instruction back
-.op:    ld (hl),0
+        pop ix
         ret
-.shine: pop de
-        ld hl,(.scr+1)
-        ld bc,(.rest+1)         ; (C)
-        ld b,iyl
-.gcol:  push hl
-.go2:   call 0
-        ld a,c
-        add a,e
+.lines: ld a,0                  ; (the operand is the lines of one column)
+
+; one column: BC -> mask, DE -> picture, HL -> screen.  A glow has an #FF mask,
+; so the same code only adds its light.
+drawCol:
+        ld a,(ball.lines+1)
+        ld ixh,a                ; lines left
+.inner: ld a,(bc)
+        and (hl)
+        ex de,hl
+        or (hl)
+        ex de,hl
+        ld (hl),a
+        inc h
+        inc bc
+        inc de
+        dec ixh
+        ret z
+        ld a,h
+        and 7
+        jr nz,.inner            ; still in the same character row
+        NEXTROW
+        jr .inner
+
+; ---- expand the unshifted picture into BALLSCR, shifted by expShift pixels.
+; Row by row: the mask row is three parts (outside, edge, inside), the picture
+; byte of a column is cut out of this column and the one before it.
+expand:
+        push ix
+        push iy
+        ld ix,BALLSCR           ; mask, picture behind it; a glow the other way
+        ld iy,BALLSCR+100       ; round, with an #FF mask
+        ld a,(expGlow)
+        or a
+        jr z,.kindSolid
+        push ix                 ; a glow: picture first, #FF mask behind it
+        push iy
+        pop ix
+        pop iy
+        xor a
+        jr .kind
+.kindSolid:
+        ld a,cells.solid-cells.kind-2
+.kind:  ld (cells.kind+1),a     ; a ball gets black surroundings, a glow does not
+        ld a,(expN)
+        ld (expRows),a
+        exx                     ; B' = half width of the disc row, C' = its height
+        ld b,0                  ; over the centre, D' = r*r + k - dx*dx - dy*dy
+        ld hl,(expR)            ; L = radius, H = k
+        ld c,l
+        ld d,h
+        exx
+        ld a,(expN)
         ld e,a
-        jr nc,.g1
-        inc d
-.g1:    pop hl
-        inc l
-        djnz .gcol
-        jr .back
+        ld d,0                  ; DE = bytes between two columns, kept all through
+.row:   ld a,(expGlow)
+        or a
+        call z,expSpan
+        exx
+        ld e,0                  ; no byte before the first column
+        exx
+        push hl                 ; this row of the picture, mask and screen copy
+        push ix
+        push iy
+        ld a,(expCols)
+        ld b,a                  ; B = columns left
+        ld a,#FF
+        ld (.and+1),a           ; past the unshifted picture the byte is 0
+.col:   ld a,(hl)
+.and:   and #FF
+        exx                     ; HL' = byte before : this byte, E' = this byte
+        ld l,a                  ; for the next column
+        ld h,e
+        ld e,a
+.shiftJp:
+        jp 0                    ; HL' shifted left by 8-expShift: H' is the byte
+.back:  ld a,h
+        exx
+        ld (iy+0),a
+        ld a,(expGlow)
+        or a
+        jr nz,.ff               ; a glow's mask lets everything through
+        ld a,(expLeftB)         ; where this column stands in the mask row:
+        cp b                    ; B counts the columns down from expCols
+        jr z,.left
+        jr c,.ff                ; left of the disc
+        ld a,(expRightB)
+        cp b
+        jr z,.right
+        jr c,.zero              ; inside the disc
+.ff:    ld a,#FF                ; right of the disc, or a glow
+        jr .mask
+.left:  ld a,(expRightB)
+        cp b
+        ld a,(expLeftEdge)
+        jr nz,.mask
+        ld c,a                  ; the whole disc row is in this one column
+        ld a,(expRightEdge)
+        or c
+        jr .mask
+.right: ld a,(expRightEdge)
+        jr .mask
+.zero:  xor a
+.mask:  ld (ix+0),a
+        add hl,de
+        add ix,de
+        add iy,de
+        ld a,b
+        cp 2                    ; the last column may be past the picture
+        jr nz,.next
+        ld a,(expLastMask)
+        ld (.and+1),a
+.next:  djnz .col
+        pop iy
+        pop ix
+        pop hl
+        inc hl
+        inc ix
+        inc iy
+        ld a,(expRows)
+        dec a
+        ld (expRows),a
+        jp nz,.row
+        pop iy
+        pop ix
+        ret
+
+; the mask row for this line of the disc: its first and last pixel, and the
+; bytes at its two edges.  The half width only grows, then only shrinks.
+expSpan:
+        exx
+        ld a,d
+        or a
+        jp p,.grow
+.shrink:
+        ld a,b
+        add a,a
+        dec a                   ; dx*dx falls by 2*dx-1
+        add a,d
+        ld d,a
+        dec b
+        ld a,d
+        or a
+        jp m,.shrink
+.grow:  ld a,b
+        add a,a
+        inc a                   ; dx*dx would grow by 2*dx+1
+        cp d
+        jr z,.doGrow
+        jr nc,.done
+.doGrow:
+        ld e,a
+        ld a,d
+        sub e
+        ld d,a
+        inc b
+        jr .grow
+.done:  ld a,(expR)             ; first and last pixel of the row, shifted:
+        ld hl,expShift          ; centre +- half width
+        add a,(hl)
+        ld e,a
+        add a,b
+        ld h,a                  ; H' = last pixel
+        ld a,e
+        sub b
+        ld e,a                  ; E' = first pixel
+        ld a,h
+        ld (expSpanB),a
+        ld a,c                  ; the next row is one line lower
+        add a,a
+        dec a
+        add a,d
+        ld d,a
+        dec c
+        ld a,e                  ; columns of the first and last pixel, counted
+        call expSpanColB        ; down from expCols like the column loop does
+        ld (expLeftB),a
+        ld a,h
+        call expSpanColB
+        ld (expRightB),a
+        push de                 ; D' and E' are still needed
+        ld a,e
+        and 7
+        call prefLookup         ; bits before the first pixel
+        ld (expLeftEdge),a
+        ld a,(expSpanB)
+        and 7
+        inc a
+        call prefLookup
+        cpl                     ; bits after the last pixel
+        ld (expRightEdge),a
+        pop de
+        exx
+        ret
+
+; A = pixel -> expCols - its column.  L is lost.
+expSpanColB:
+        rrca
+        rrca
+        rrca
+        and 7
+        ld l,a
+        ld a,(expCols)
+        sub l
+        ret
+
+; A = pixel in a byte -> bits before it.  HL is lost.
+prefLookup:
+        ld hl,prefixTab
+        add a,l
+        ld l,a
+        jr nc,.p
+        inc h
+.p:     ld a,(hl)
+        ret
+
+; The byte pair shifted left, entered part way down (set up in ball), so that
+; the high byte is the picture byte of this column.
+shiftChain:
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        add hl,hl
+        jp expand.back
+
+expGlow:    DB 0
+expR:       DB 0                ; the five bytes of ballTab land here
+expK:       DB 0
+expWc:      DB 0
+expOfs:     DW 0
+expN:       DB 0
+expCols:    DB 0
+expShift:   DB 0
 
 ; the cells of a ball: noted for hideOld, coloured, and cleared where something else was.
 ; HL -> first cell, A = rows, C' = columns, HL' -> list
 cells:  ld c,a                  ; C = rows left
         ld a,(polyBlit.attr+1)
         ld e,a                  ; E = colour of the ship
-.row:   ld a,h
-        or #80
+.row:   ld a,h                  ; attribute page #58/#59 as it is (48K screen)
         exx
         ld (hl),a
         inc hl
@@ -404,7 +600,7 @@ cells:  ld c,a                  ; C = rows left
         add a,a
         add a,a
         add a,a
-.page:  or #C0
+.page:  or #40
         ld d,a                  ; D = page of the row's first line
 .cell:  ld a,(hl)
         cp e                    ; part of the ship already
@@ -446,11 +642,12 @@ cells:  ld c,a                  ; C = rows left
         ld h,d
         ex af,af'
         xor a
-        DUP 7
-        ld (hl),a
+        push bc
+        ld b,8
+.cl:    ld (hl),a
         inc h
-        EDUP
-        ld (hl),a
+        djnz .cl
+        pop bc
         ex af,af'
         ld h,a
         inc l
@@ -512,38 +709,9 @@ cells:  ld c,a                  ; C = rows left
         jr nz,.black
         jr .leave
 
-; one column of a ball: BC -> mask, DE -> picture, HL -> screen             52 T per line
-ballChain:
-        DUP 5
-        DUP 8
-        ld a,(bc)
-        and (hl)
-        ex de,hl
-        or (hl)
-        ex de,hl
-        ld (hl),a
-        inc h
-        inc bc
-        inc de
-        EDUP
-        NEXTROW
-        EDUP
-.end:   ret
-; one column of a glow: DE -> picture                                       31 T per line
-glowChain:
-        DUP 3
-        DUP 8
-        ld a,(de)
-        or (hl)
-        ld (hl),a
-        inc h
-        inc de
-        EDUP
-        NEXTROW
-        EDUP
-.end:   ret
-
-; IX -> mark. Left out when it is not completely between the left and the right edge
+; IX -> mark. Left out when it is not completely between the left and the right edge.
+; The two mask bytes of a line are worked out from its run: first pixel * 8 + last
+; pixel, 63 or last before first is an empty line.
 stamp:  ld a,(ix+1)
         ld c,a
         rrca
@@ -556,17 +724,8 @@ stamp:  ld a,(ix+1)
         ret nc
         ld e,a                  ; E = column
         ld a,c
-        rrca
-        rrca
-        ld b,a
-        and #C0
-        ld (.sh+1),a            ; position inside the cell -> part of the table
-        ld (.sh2+1),a
-        ld a,b
-        and 1
-        add a,a
-        add a,high RUNS
-        ld h,a
+        and 7
+        ld (stampShift),a       ; position inside the cell
         ld a,(pbRow)
         add a,a
         add a,a
@@ -611,65 +770,107 @@ stamp:  ld a,(ix+1)
         ld a,d
         and 7
         or b
-        or #C0
-        ld d,a
-        ld a,(sprBase)
-        and d
+        or #40                  ; the screen is at #4000
         ld d,a                  ; DE -> screen
         ld b,ixh
         bit 0,(ix+0)
-        jr nz,.spot
-.l:     ld a,(bc)               ; 120 T per line
+        ld a,#A6                ; AND (HL): a black mark clears its pixels
+        ld hl,stampMask1
+        jr z,.kind
+        ld a,#B6                ; OR (HL): a bright mark sets them
+        ld hl,stampOr1
+.kind:  ld (.op1),a
+        ld (.op2),a
+.l:     ld a,(bc)
         inc c
-.sh:    or 0
-        ld l,a
+        call runMasks
         ld a,(de)
-        and (hl)
+.op1:   and (hl)
         ld (de),a
         inc e
-        inc h
+        inc hl
         ld a,(de)
-        and (hl)
+.op2:   and (hl)
         ld (de),a
+        dec hl
         dec e
-        dec h
         inc d
         ld a,d
         and 7
-        call z,.row
-        dec iyl
-        jp nz,.l
-        ret
-.spot:  ld a,(bc)
-        inc c
-.sh2:   or 0
-        ld l,a
-        ld a,(de)
-        cpl
-        and (hl)
-        cpl
-        ld (de),a
-        inc e
-        inc h
-        ld a,(de)
-        cpl
-        and (hl)
-        cpl
-        ld (de),a
-        dec e
-        dec h
-        inc d
-        ld a,d
-        and 7
-        call z,.row
-        dec iyl
-        jp nz,.spot
-        ret
-.row:   ld a,e
+        jr nz,.same
+        ld a,e                  ; next character row
         add a,32
         ld e,a
-        ret c
+        jr c,.same
         ld a,d
         sub 8
         ld d,a
+.same:  dec iyl
+        jp nz,.l
+        ret
+
+; A = run -> stampMask1/2 clear its pixels, stampOr1/2 set them, shifted by
+; stampShift.  BC, DE and HL are kept (the work is in the alternate registers).
+runMasks:
+        exx
+        cp 63
+        jr z,.empty
+        ld b,a
+        rrca
+        rrca
+        rrca
+        and 7
+        ld c,a                  ; first pixel
+        ld a,b
+        and 7                   ; last pixel
+        cp c
+        jr c,.empty
+        sub c
+        inc a
+        ld b,a                  ; B = pixels in the run
+        ld a,(stampShift)
+        add a,c
+        ld c,a                  ; first pixel inside the two cells
+        ld hl,#8000
+        ld a,c
+        or a
+        jr z,.pos
+.posL:  srl h
+        rr l
+        dec a
+        jr nz,.posL
+.pos:   ld de,0
+.loop:  ld a,d
+        or h
+        ld d,a
+        ld a,e
+        or l
+        ld e,a
+        srl h
+        rr l
+        djnz .loop
+        ld hl,stampMask1
+        ld a,d
+        cpl
+        ld (hl),a
+        inc hl
+        ld a,e
+        cpl
+        ld (hl),a
+        inc hl
+        ld (hl),d
+        inc hl
+        ld (hl),e
+        exx
+        ret
+.empty: ld hl,stampMask1
+        ld (hl),#FF
+        inc hl
+        ld (hl),#FF
+        inc hl
+        xor a
+        ld (hl),a
+        inc hl
+        ld (hl),a
+        exx
         ret

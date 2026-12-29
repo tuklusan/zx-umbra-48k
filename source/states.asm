@@ -302,7 +302,7 @@ setCourse:                      ; A = 0..5: one of the neighbours
         ld a,(hl)
         ld (courseLy),a
         ret
-nearPtr:                        ; A = 0..5 -> HL
+nearPtr:                        ; A = 0..5 -> HL -> neighbour, distance
         ld c,a
         ld a,(sysNo)
         add a,a
@@ -311,14 +311,77 @@ nearPtr:                        ; A = 0..5 -> HL
         ld d,h
         ld e,l
         add hl,hl
-        add hl,de               ; * 6
+        add hl,de               ; sysNo*6
         ld a,c
         add a,l
-        ld l,a
+        ld l,a                  ; entry 0..191
+        ld c,l
+        srl l
+        ld h,0
+        ld d,h
+        ld e,l
         add hl,hl
+        add hl,de               ; (entry/2)*3
         ld de,nearTab
         add hl,de
+        bit 0,c
+        jr nz,.odd
+        ld a,(hl)
+        inc hl
+        ld b,(hl)
+        ld a,b
+        and 15
+        ld d,a
+        ld a,(hl)
+        dec hl
+        ld e,(hl)
+        jr .unpack
+.odd:   inc hl
+        ld a,(hl)
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        ld e,a
+        inc hl
+        ld a,(hl)
+        add a,a
+        add a,a
+        add a,a
+        add a,a
+        or e
+        ld e,a
+        ld a,(hl)
+        rrca
+        rrca
+        rrca
+        rrca
+        and 15
+        ld d,a
+.unpack:                        ; DE = neighbour | distance<<5
+        ld a,e
+        and 31
+        ld hl,nearTmp
+        ld (hl),a
+        inc hl
+        ld a,e
+        rrca
+        rrca
+        rrca
+        rrca
+        rrca
+        and 7
+        ld e,a
+        ld a,d
+        add a,a
+        add a,a
+        add a,a
+        or e
+        ld (hl),a
+        dec hl
         ret
+nearTmp: DB 0,0
 
 ; the station we have just left lies behind us
 stationBehind:
@@ -411,10 +474,7 @@ titleScene:
         ld a,42
         call planetSize
         call clearPanel
-        ld hl,artLogo
-        ld de,PANEL*256+1
-        ld bc,#061E
-        call putBlock
+        call drawLogo
         call titleText
         ld hl,stTitle
         ld (state),hl
@@ -439,7 +499,7 @@ stTitle:
         jr nz,.sw
         inc (hl)
 .sw:    ld l,(hl)
-        ld h,high sin6
+        ld h,high SINE
         ld a,(hl)
         sra a
         sra a
@@ -624,10 +684,7 @@ typeOut:
 
 ; ---------------------------------------------------------------- cockpit
 cockpit:
-        ld hl,artHud
-        ld de,PANEL*256
-        ld bc,#0820
-        call putBlock
+        call drawCockpit
         ld hl,BLIPS             ; the radar is empty
         ld de,BLIPS+1
         ld bc,NOBJ*4-1

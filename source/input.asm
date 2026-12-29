@@ -1,26 +1,6 @@
 ; ---------------------------------------------------------------- stick and buttons
 ; stX, stY = -63..63 (right, up), btn = bit 0 fire
 readInput:
-        ld a,(hasMouse)
-        or a
-        jr z,.nomouse
-        ld a,(mouseX)           ; Kempston mouse: a virtual stick that follows the hand
-        ld c,a
-        ld a,#FB
-        in a,(#DF)
-        ld (mouseX),a
-        sub c
-        ld hl,vstX
-        call .follow
-        ld a,(mouseY)
-        ld c,a
-        ld a,#FF
-        in a,(#DF)
-        ld (mouseY),a
-        sub c
-        inc l
-        call .follow
-.nomouse:
         ld b,0                  ; B = up, down, left, right, fire as Kempston bits
         ld a,(hasJoy)
         or a
@@ -69,19 +49,8 @@ readInput:
 .k9:    ld a,#F7                ; 5
         in a,(#FE)
         bit 4,a
-        jr nz,.ka
+        jr nz,.kb
         set 1,b
-.ka:    ld a,#FA                ; mouse button (0 = pressed)
-        in a,(#DF)
-        cpl
-        and 3
-        jr z,.kb
-        cp 3                    ; both at once: this is not a mouse
-        jr z,.kb
-        ld a,(hasMouse)
-        or a
-        jr z,.kb
-        set 4,b
 .kb:    ld a,#7F                ; M = rocket, B = boost
         in a,(#FE)
         bit 2,a
@@ -105,7 +74,7 @@ readInput:
         cpl
         and b
         ld (btnNew),a           ; pressed just now
-        ld a,(vstX)
+        xor a
         bit 0,b
         jr z,.d1
         ld a,52
@@ -113,7 +82,7 @@ readInput:
         jr z,.d2
         ld a,-52
 .d2:    ld (stX),a
-        ld a,(vstY)
+        xor a
         bit 3,b
         jr z,.d3
         ld a,52
@@ -122,31 +91,3 @@ readInput:
         ld a,-52
 .d4:    ld (stY),a
         ret
-.follow:                        ; (HL) += A, limited to +-63
-        ld e,a
-        rla
-        sbc a,a
-        ld d,a
-        ld a,(hl)
-        ld c,a
-        rla
-        sbc a,a
-        ld b,a
-        ld a,c
-        add a,e
-        ld c,a
-        ld a,b
-        adc a,d
-        jr z,.fp                ; sum 0..255
-        ld a,c                  ; negative
-        cp -63
-        jr nc,.fs
-        ld a,-63
-        jr .fs
-.fp:    ld a,c
-        cp 64
-        jr c,.fs
-        ld a,63
-.fs:    ld (hl),a
-        ret
-

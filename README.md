@@ -1,78 +1,112 @@
-# Umbra
+# Umbra 48K
 
-A 3D space flight game for the **ZX Spectrum 128, +2, +2A and +3**, in the tradition of the great 8-bit space traders.
-Solid ships, shaded planets, nebulae and round explosions on an unmodified 3.5 MHz machine.
+**Umbra** trimmed to run on a plain **ZX Spectrum 48K**: one tape, one
+load, no bank paging. A 3D space flight game in the tradition of the great
+8-bit space traders — solid ships, shaded planets and round explosions on
+an unmodified 3.5 MHz machine.
 
-![Title screen](screenshots/title.png)
+The original game is by [slvslvslv](https://github.com/slvslvslv/zx-umbra)
+for the Spectrum 128, +2, +2A and +3. This version keeps the same game in
+the 42,240 bytes above the 48K screen. Licence: [MIT](LICENSE), as
+upstream.
 
-## Download
+Launch, fight pirates and aliens, and collect the cargo they leave behind.
+Fly to the station and dock, sell your cargo, repair and upgrade your
+ship. Then pick one of 32 stars on the map and jump. The stars marked
+**DEADLY** are where the aliens wait.
 
-**[⬇ Download umbra.tap](https://github.com/slvslvslv/zx-umbra/raw/main/umbra.tap)** (version 1.1, 59 KB, one tape for all four machines)
-
-**[⬇ Download umbra-plus3.dsk](umbra-plus3.dsk?raw=true)** (version 1.1, disk image for the Spectrum +3)
-
-## In motion
-
-Recorded at true speed: the GIFs show every picture for exactly as long as the Spectrum does.
-
-| | |
-|---|---|
-| ![The four ships spinning on the title screen](gifs/ships.gif) The ships | ![The camera banks past a planet to the sun and a trader](gifs/camera.gif) Banking past a planet to the sun |
-| ![A pirate flies over us](gifs/pirate.gif) A pirate passes above us | ![A police ship rolls over](gifs/police.gif) The police ship rolls |
-| ![An alien ship turns in front of a planet](gifs/alien.gif) An alien turns | ![The hyperspace whirl](gifs/hyperspace.gif) Hyperspace, 50 pictures per second |
+The ready-made tape `umbra48.tap` (30,231 bytes, about 3.4 minutes at
+true tape speed) is delivered through Google Drive in
+`muse.ai/zx-umbra-48k`. This repository holds text source only, so
+build the tape from source as below if you want your own copy.
 
 ## How to start it
 
-1. Open `umbra.tap` in a ZX Spectrum emulator, for example [Fuse](https://fuse-emulator.sourceforge.net/).
-2. Set the machine to **Spectrum 128**, **+2**, **+2A** or **+3**. The game does not run on a 48K.
-3. Choose **Tape Loader** in the Spectrum's menu, if the emulator does not start the tape by itself.
-4. Press **Space** on the title screen.
+1. Open `umbra48.tap` in a ZX Spectrum emulator, for example
+   [Fuse](https://fuse-emulator.sourceforge.net/), set to **Spectrum 48K**
+   (it also runs on the 128K machines in 48K mode).
+2. Type `LOAD ""` and press Enter, if the emulator does not start the tape
+   by itself.
+3. Press **Space** on the title screen.
 
-At true tape speed loading takes about six minutes; most emulators can load faster.
-
-On a **Spectrum +3**, insert `umbra-plus3.dsk` in drive **A:**, choose **Loader** from the +3 menu, and press **Space** at the title screen.
-
-## The game
-
-Launch, fight pirates and aliens, and collect the cargo they leave behind. Fly to the station and dock,
-sell your cargo, repair and upgrade your ship. Then pick one of 32 stars on the map and jump.
-The stars marked **DEADLY** are where the aliens wait.
-
-| | |
-|---|---|
-| ![Launch tunnel](screenshots/launch.png) Launch | ![Hyperspace](screenshots/hyperspace.png) Hyperspace |
-| ![Fight with a pirate](screenshots/fight.png) Fight | ![Explosion](screenshots/explosion.png) Pirate down |
-| ![Alien ships](screenshots/aliens.png) Aliens | ![Trader jet in front of a planet](screenshots/trader.png) Trader |
-| ![Police ship beside a planet](screenshots/police.png) Police | ![Pirate beside a planet](screenshots/pirate.png) Pirate |
-| ![Space station](screenshots/station.png) Station | ![Star map](screenshots/star-map.png) Star map |
+On a real 48K, load it the usual way from tape or a tape player
+substitute. Most emulators can load faster than true tape speed.
 
 ## Controls
 
 | Action | Keys |
 |---|---|
-| Steer | Q A O P, cursor keys, Kempston joystick or Kempston mouse |
+| Steer | Q A O P, cursor keys or Kempston joystick |
 | Fire, choose in menus | Space, 0 or joystick button |
 | Rocket | M |
 | Boost (not while enemies are near) | B or Enter |
 | Jump to the chosen star | J or H |
 | Invert up and down (in flight; press again to switch back) | I |
 
-## Source code
+## Speed and size
 
-The Z80 source is in [source](source). It compiles with sjasmplus alone.
+The game image is 41,709 bytes at `#5B00`–`#FDEC`, with the stack at
+`#FF00`–`#FFFF` and 275 bytes spare. The screen is the only buffer;
+drawing goes straight to `#4000`, so a moving picture can flicker a
+little.
 
-## Good to know
+Measured from the game's own tick counters in an emulator: about
+50 pictures per second in open flight and about 25–17 per second in
+combat, with brief dips when ships are close.
 
-- Speed: about 21–23 pictures per second in fights on average, 25–43 in open flight and 50 in hyperspace.
-  With two big ships close by it is slower for a moment. On a +2A and +3 only the station's screens are a little slower.
-- Tested in emulators only, not yet on a real Spectrum.
-- The docking music is *The Blue Danube* by Johann Strauss.
-- Not related to the other ZX Spectrum game called Umbra, by Darkside29Soft.
+## What changed from the 128K original
 
-## Changes
+Kept: the full game loop — title, launch, flight, combat, cargo,
+docking, station market and shipyard, star map, hyperspace, death — and
+every ship type.
 
-What is new in each version: [CHANGELOG.md](CHANGELOG.md).
+Cut or made smaller to fit:
 
-## Licence
+- No AY music; effects are short beeper clicks.
+- Nebula and galaxy are gone. Planet, sun and fire remain.
+- Planet maps are generated per system (32×32) instead of stored; the
+  sun and fire are drawn from a radial rule. Colours come from generated
+  ramps.
+- Ball pictures are stored once, unshifted, and shifted as drawn; the
+  mask is rebuilt from the disc rule. The largest ball is radius 12.
+- Title parade, launch/docking corridor and hyperspace whirl art are
+  gone; launch, docking and hyperspace use a generated colour tunnel,
+  and the title logo and cockpit panel are drawn from lines and text.
+- Far-away ship models, painted decals, skull teeth and wide iris/port
+  marks are gone; ships are capped a little smaller on screen.
+- Laser bolts are pixel streaks instead of pre-drawn cells.
+- Kempston mouse support is gone; keyboard and Kempston joystick remain.
+- Many lookup tables became formulas.
+- Cockpit labels are shortened: SHD shield, HUL hull, HOT laser heat,
+  RNG range, SPD speed, RKT rockets, CSH cash, KIL kills, CRG cargo,
+  JMP jump distance.
 
-[MIT](LICENSE): use, change and share the game and its source as you like.
+## Building
+
+You need Python 3 and the assembler
+[sjasmplus](https://github.com/z00m128/sjasmplus): download a release for
+your system from that page, or build it from source with CMake, and either
+put `sjasmplus` on your PATH or point the `SJASMPLUS` environment
+variable at it.
+
+Then:
+
+```sh
+cd source
+./build.sh
+```
+
+That assembles the game and packs it onto `umbra48.tap` in the repository
+root, printing the image size, packed size and estimated loading time.
+See [source/README.md](source/README.md) for how the tape and the memory
+map work.
+
+## Limits
+
+- Tested in emulators only, not yet on a real 48K.
+- Gameplay was checked in ZEsarUX set to a 48K machine, running from a
+  snapshot of the same image that is packed on the tape. A cold load
+  from the tape itself was not checked: the emulators used here would
+  not feed this tape on a 48K machine. The tape blocks, checksums and
+  unpacking were checked directly.
+- Single-buffer drawing can flicker a little, and there is no AY music.

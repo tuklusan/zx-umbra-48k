@@ -4,8 +4,13 @@
 
 ; ---------------------------------------------------------------- interrupt
 ; The renderer reads tables through SP with interrupts on. The return address then
-; lands on two bytes that were just read (or right in front of a table); they are
-; put back from second copies, and the way back is a jump instead of a RET.
+; lands on two bytes that were just read (or right in front of a table), and the
+; way back is a jump instead of a RET.
+; The entry sits at a repeated-byte address (#6C6C): the IM2 table is filled with
+; that byte, so whatever byte the bus gives, the vector is this address itself.
+; No jump trampoline in a data page (the old one at #CFCF, in the COLTAB/SPRLIST/
+; ISR-stack page, was what a register sample at interrupt entry showed as PC).
+        ORG #6C6C
 isr:
         ld (isrHL),hl
         pop hl
@@ -15,56 +20,11 @@ isr:
         push af
         push bc
         push de
-        ld hl,(.sp+1)
-        dec hl
-        dec hl
-        ld a,h
-        cp high COLTAB
-        jr nz,.nocol
-        ld d,h
-        ld e,l
-        set 6,l
-        ldi
-        ldi
-.nocol:
-        ; ---- show the other screen when a frame is complete
         ld hl,ticks
         inc (hl)
         inc l
-        inc (hl)                ; frames since the last flip
-        ld a,(flipReq)
-        or a
-        jr z,.noflip
-        ld a,(minTicks)
-        dec a
-        cp (hl)
-        jr nc,.noflip
-        bit 7,(hl)
-        jr nz,.noflip
-        call doFlip
-.noflip:
-        xor a
-        ld (beamSeen),a
-        ld a,(dispbit)
-        or P_ROM|ARTBANK
-        out (#FD),a
-        ld hl,(.sp+1)
-        dec hl
-        dec hl
-        ld a,h
-        sub high TILES
-        cp 5
-        jr nc,.notile
-        ld d,h
-        ld e,l
-        add a,high TILES2
-        ld h,a
-        ldi
-        ldi
-.notile:
+        inc (hl)                ; frames since the last picture boundary
         call musicTick
-        ld a,(curbank)
-        out (#FD),a
         pop de
         pop bc
         pop af
@@ -73,86 +33,10 @@ isr:
         ei
 .back:  jp 0
 
-; carry = the beam is not drawing the view. An unattached port reads what the ULA is just
-; fetching (the floating bus): #FF all the time above and below the picture, and the dark green
-; of the radar, which exists nowhere else, when the beam has got down to the cockpit. The access
-; to the slow memory waits for the ULA; the same time later it always fetches the colours of an
-; odd column (or nothing, one time in eight), never pixels, which could look like that green.
-beamOut:
-        ld hl,SCR&#3FFF|#4000
-        ld b,6                  ; more than one line without anything
-.l:     cp (hl)
-        nop
-        ld a,0
-        in a,(#FF)
-        inc a
-        jr nz,.in
-        djnz .l
-        scf
-        ret
-.in:    sub 1+RADGREEN
-        sub 1
-        ld a,1
-        ld (beamSeen),a
-        ret
-
-; Show the finished picture as soon as it is possible without tearing. The interrupt does
-; that at the start of a frame, but any moment while the beam draws the border is as good.
-tryFlip:
-        ld a,(flipReq)
-        or a
-        ret z
-        ld a,(busOK)
-        or a
-        ret z
-        ld hl,sinceFlip
-        bit 7,(hl)
-        ret nz
-        ld a,(minTicks)
-        dec a
-        cp (hl)
-        ret nc                  ; too early, keep the rhythm
-        call beamOut
-        ret nc
-        di
-        ld a,(flipReq)          ; an interrupt may have done it in the meantime
-        or a
-        jr z,.top
-        ld hl,sinceFlip
-        call doFlip
-        ld a,(beamSeen)         ; below the picture: this frame does not count any more
-        or a
-        jr z,.top
-        ld a,-1
-        ld (sinceFlip),a
-.top:
-        ld a,(curbank)
-        out (#FD),a
-        ei
-        ret
-
-; HL -> sinceFlip
-doFlip: ld a,(hl)
-        ld (hl),0
-        or a
-        jr nz,.t
-        inc a
-.t:     ld (frameTicks),a       ; how long the last picture was shown
-        xor a
-        ld (flipReq),a
-        ld a,(curbank)
-        xor 8
-        ld (curbank),a
-        ld a,(dispbit)
-        xor 8
-        ld (dispbit),a
-        ret
-
-; wait until the finished picture is on the screen, then work on the other one
+; one picture boundary: wait until minTicks frames have passed, then account
 nextScreen:
-        ; ---- rhythm: 50 pictures per second after a series of quick ones, otherwise 25
         ld hl,quick
-        ld a,(sinceFlip)        ; 0, or -1 when the flip was below the picture
+        ld a,(sinceFlip)
         inc a
         cp 2
         jr nc,.late
@@ -172,22 +56,20 @@ nextScreen:
 .wait:  ld a,(flipReq)
         or a
         jr z,.go
-        call tryFlip
+        ld a,(sinceFlip)
+        ld hl,minTicks
+        cp (hl)
+        jr nc,.go
+        halt
         jr .wait
-.go:
-        ld a,(dispbit)          ; 0: bank 5 is shown, draw in 7; 8: the other way round
+.go:    ld a,(sinceFlip)
         or a
-        ld bc,P_ROM|7
-        ld a,#FF
-        jr z,.s
-        ld bc,#100+(P_ROM|8|5)
-        ld a,#7F
-.s:     ld (sprBase),a
-        ld a,c
-        ld (scrport),a
-        PAGEIN
-        ld a,b
-        ld (bufno),a
+        jr nz,.t
+        inc a
+.t:     ld (frameTicks),a
+        xor a
+        ld (sinceFlip),a
+        ld (flipReq),a
         ret
 
 ; ---------------------------------------------------------------- stars
@@ -264,22 +146,17 @@ moveStars:
         ret
 
 ; remove the stars and dots of the last picture on this screen
+; (48K: one screen, bufno is always 0)
 eraseStars:
-        ld a,(bufno)
-        ld hl,starCnt
-        add a,l
-        ld l,a
-        ld a,(hl)
+        ld a,(starCnt)
         or a
         ret z
         ld (.sp+1),sp
-        ld b,a                  ; list: 256 bytes per screen, the last star lies lowest
-        add a,a
+        ld b,a                  ; list: entries grow down from STARLST+128,
+        add a,a                 ; so the lowest is at low byte -2*count
         neg
         ld l,a
-        ld a,(bufno)
-        add a,high STARLST
-        ld h,a
+        ld h,high STARLST
         ld sp,hl
         xor a
 .l:     pop hl
@@ -291,14 +168,10 @@ eraseStars:
 ; plot all groups; the screen must be paged in. 192 T per visible star
 drawStars:
         ld (.sp+1),sp
-        ld a,(bufno)
-        add a,high STARLST+1
-        ld h,a
-        ld l,0
+        ld hl,STARLST+128       ; 48K: the list is 128 bytes, entries grow down from its top
         ld sp,hl
         ld iy,STARS
         ld hl,STAROFS
-        ld d,high YLO
         ld a,(starGroups)
 .group: ld (.cnt+1),a
         ld a,(iy+1)
@@ -316,17 +189,41 @@ drawStars:
         inc l
         add a,ixh
         ld c,a
+        ex de,hl                ; DE = STAROFS, L = y
+        ld a,l
+        and #7F
+        ld l,a
+        ld a,c
         rrca
         rrca
         rrca
         and 31
-        ex de,hl
-        add a,(hl)
-        inc h
-        ld b,(hl)               ; page of the pixel line
-        inc h
-        ld h,(hl)               ; page of the attributes
-        ld l,a
+        ld b,a                  ; column
+        ld a,l
+        and #38
+        add a,a
+        add a,a
+        or b
+        ld b,a                  ; low byte of the cell
+        ld a,l
+        and 7
+        ld h,a
+        ld a,l
+        rrca
+        rrca
+        rrca
+        and #18
+        or h
+        or #40
+        ld h,a                  ; page of the pixel line
+        ld a,l
+        rlca
+        rlca
+        and 1
+        or #58
+        ld l,b
+        ld b,h
+        ld h,a                  ; HL = attributes, B = pixel page
         ld a,(hl)
         cp SKY
         call nz,.other
@@ -343,7 +240,6 @@ drawStars:
         ld (hl),a
         push hl
 1:      ex de,hl
-        ld d,high YLO
         EDUP
 .cnt:   ld a,0
         dec a
@@ -357,12 +253,7 @@ endStars:
         neg
         rrca
         and 127
-        ld c,a
-        ld a,(bufno)
-        ld hl,starCnt
-        add a,l
-        ld l,a
-        ld (hl),c
+        ld (starCnt),a
         ret
 drawStars.other:
         cp DIRTY                ; an old picture that was hidden: clean the cell first
@@ -380,26 +271,6 @@ cleanCell:
         ld (hl),a
         or a
         ret                     ; Z
-
-; 512 attributes at DE from the numbers at HL (four half pages) and the colours at TUNPAIR
-tunFill:
-        ld b,high TUNPAIR
-        ld ixl,4
-.part:  ld l,0
-        ld ixh,16
-.eight: DUP 8
-        ld c,(hl)
-        ld a,(bc)
-        ld (de),a
-        inc l
-        inc de
-        EDUP
-        dec ixh
-        jp nz,.eight
-        inc h
-        dec ixl
-        jr nz,.part
-        ret
 
 ; ---------------------------------------------------------------- random byte in A (HL lost)
 rnd:    ld hl,(seed)
@@ -426,18 +297,11 @@ VF_CROSS    EQU 1               ; crosshair and brackets
 VF_DUST     EQU 2
 
 flightFrame:
-        call tryFlip
-        call gameBank
         call gameLogic
-        call tryFlip
-        BANK 0
         call worldLogic
         call nextScreen
-        call gameBank
         call keepSky            ; carry = planets and clouds can stay as they are
         push af
-        ld a,(scrport)
-        PAGEIN
         call hideOld
         call eraseStars
         pop af
@@ -457,7 +321,6 @@ flightFrame:
         ld a,(SB_SUN+SB_SKIP)
         or a
         jr nz,.night
-        call gameBank
         call prepSun            ; its white-hot middle
         call drawBalls
 .night:
@@ -486,7 +349,6 @@ flightFrame:
         or a
         jr z,.objEnd
         push hl
-        BANK 0
         ld (curobj),de
         ld iyl,e
         ld iyh,d
@@ -495,7 +357,6 @@ flightFrame:
         jr z,.model
         dec a
         jr z,.shot
-        call gameBank
         call prepBoom
         call nc,drawSky
         call drawBalls
@@ -506,8 +367,6 @@ flightFrame:
 .next:  pop hl
         jr .obj
 .objEnd:
-        ld a,(scrport)
-        PAGEIN
         ld a,(viewFlags)
         ld hl,dustMask
         and (hl)
@@ -518,16 +377,12 @@ flightFrame:
 .nd:    call drawStars
         pop af
         call nz,drawDust
-        ld hl,(boltPic)
-        ld a,h
+        ld a,(boltPic)          ; bolt age, 0 = none to draw
         or a
-        ld c,#46
-        call nz,drawCells
-        ld hl,(boltPic+2)
-        ld a,h
+        call nz,drawBolt
+        ld a,(boltPic+2)
         or a
-        ld c,#46
-        call nz,drawCells
+        call nz,drawBolt
         ld a,(viewFlags)
         rra
         jr nc,.nocross
@@ -540,18 +395,11 @@ flightFrame:
 .nocross:
         call endStars
         call endList
-        BANK 7
-        call sunlit             ; ships before the sun
-        ld a,(ticks)            ; no interrupt since the stars: we are certainly past the upper
-        ld hl,tick0             ; border, so the beam is in the picture or below it
-        cp (hl)
         ld a,1
-        jr nz,.below
-        ld (beamSeen),a
-.below: ld (flipReq),a
-        ld a,(border)           ; the frame flashes when we are hit
+        ld (flipReq),a
+        ld a,(border)
         out (#FE),a
-        jp gameBank
+        ret
 .sky:   ld a,(ix+SB_SKIP)
         or a
         ret nz

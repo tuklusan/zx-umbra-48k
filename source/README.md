@@ -1,23 +1,140 @@
-# Umbra – source code
+# Umbra 48K – source code
 
-Z80 assembly for the ZX Spectrum 128, +2, +2A and +3, for the assembler [sjasmplus](https://github.com/z00m128/sjasmplus).
+A version of **Umbra** trimmed to run on a plain **ZX Spectrum 48K**: one
+tape, one load, no bank paging. The original game is by
+[slvslvslv](https://github.com/slvslvslv/zx-umbra) for the Spectrum 128,
++2, +2A and +3; this version keeps the same game in the 42240 bytes above
+the screen. Licence: [MIT](../LICENSE), as upstream.
 
-**Only the program:** `sjasmplus main.asm` makes `umbra.sna`, a 128K snapshot that starts in an emulator.
+The ready-made tape `umbra48.tap` (30,231 bytes) is delivered through
+Google Drive (`muse.ai/zx-umbra-48k`); this repository holds text
+only, so build the tape from source as below if you want your own copy.
 
-**Everything:** `./build.sh` draws the graphics again, compiles the game and makes the tape `umbra.tap`.
-It also needs Python 3 with numpy.
+## How to start it
 
-**+3 disk:** From the repository root, run `python3 source/graphics/disk.py umbra.tap umbra-plus3.dsk`.
-This uses SjASMPlus and the existing tape image. Mount the disk in drive A: of a Spectrum +3 and select **Loader**.
+1. Open `umbra48.tap` in a ZX Spectrum emulator, for example
+   [Fuse](https://fuse-emulator.sourceforge.net/), set to **Spectrum 48K**
+   (it also runs on the 128K machines in 48K mode).
+2. Type `LOAD ""` and press Enter, if the emulator does not start the tape
+   by itself.
+3. Press **Space** on the title screen.
 
-- `*.asm` – the program; `main.asm` includes everything else, `mem.asm` shows the memory map
-- `graphics/` – scripts that draw the graphics straight as Spectrum pixels and colours, the loading
-  picture (`loading.scr`, a plain Spectrum screen) and the tape maker
-- `data/` – what the program includes: the drawn graphics, 3D models, music, stars and tables
+On a real 48K, load it the usual way from tape or a tape player substitute.
+Loading takes a few minutes at true tape speed; most emulators load faster.
 
-| Script | Draws |
+## Controls
+
+| Action | Keys |
 |---|---|
-| `gen_tables.py`, `zxart.py` | planets, suns, nebulae, dither patterns, colours, maths tables |
-| `art.py` | letters, cockpit, title logo, laser bolts |
-| `sprites.py`, `marks.py` | round parts of the ships, eyes and docking ports |
-| `tunnel.py` | hyperspace whirl and launch tunnel |
+| Steer | Q A O P, cursor keys or Kempston joystick |
+| Fire, choose in menus | Space, 0 or joystick button |
+| Rocket | M |
+| Boost (not while enemies are near) | B or Enter |
+| Jump to the chosen star | J or H |
+| Invert up and down (in flight; press again to switch back) | I |
+
+
+## Building
+
+You need Python 3 and the assembler
+[sjasmplus](https://github.com/z00m128/sjasmplus): download a release for
+your system from that page, or build it from source with CMake, and either
+put `sjasmplus` on your PATH or point the `SJASMPLUS` environment variable
+at it, for example `SJASMPLUS=/opt/sjasmplus/sjasmplus ./build.sh`.
+
+Then, from this folder:
+
+```sh
+./build.sh
+```
+
+That assembles the game and packs it onto `umbra48.tap` in the repository
+root, printing the image size, packed size and estimated loading time. The
+`data/` files are used as they are.
+
+## How the tape works
+
+- `main.asm` assembles the whole game as one raw image, `umbra48.bin`: the
+  bytes for `#5B00` upwards, at most 42240 of them, entry point labelled
+  `start`. That is the only rule the game code has to follow; everything
+  else is the loader's problem.
+- `graphics/tape48.py` packs the image (the same LZ77 format as upstream,
+  cheapest parse, plain Python — no numpy), checks that it can unpack in
+  place without the write head catching the unread packed data, assembles
+  `loader.asm` with the entry address and packed size, and writes the tape:
+  a BASIC stub (`CLEAR 24576`, `LOAD ""CODE`, `RANDOMIZE USR 23296`), the
+  loader at `#5B00`, the loading picture as a headerless block to `#4000`,
+  and the packed game as one headerless block.
+- `loader.asm` loads the picture, copies itself (about 135 bytes with the
+  unpacker) into the attribute area at `#5800` — so the top rows of the
+  picture's attributes turn to garbage, which is expected — loads the
+  packed game flush to the top of RAM, unpacks it forwards to `#5B00` in
+  place, and jumps to `start` with interrupts disabled and SP at `#5800`.
+
+To pack an image by hand:
+`python3 graphics/tape48.py umbra48.bin '#5B00'` (entry address as decimal,
+`0x..` or `#..`), or `--sym umbra48.sym` to take the `start` label from a
+sjasmplus symbol file. `--out` chooses the tape file, `--no-scr` leaves the
+loading picture off the tape.
+
+- `*.asm` – the program; `main.asm` includes everything else, `mem.asm`
+  shows the memory map
+- `graphics/` – scripts that draw the graphics, the loading picture
+  (`loading.scr`, a plain Spectrum screen) and the tape maker `tape48.py`
+- `data/` – what the program includes: the drawn graphics, 3D models,
+  stars and tables
+
+## Memory map
+
+The game image is 41,709 bytes at `#5B00-#FDEC`, with the stack at
+`#FF00-#FFFF` (275 bytes spare). The screen is the only buffer; drawing
+goes straight to `#4000`, so a moving picture can flicker a little.
+
+| Address | Size | What |
+|---|---:|---|
+| `#5B00-#C93C` | 28,477 | code, models, texts, world data |
+| `#CA00-#CFFF` | 1,536 | variables, face table, objects, row buffer, colour table, interrupt table, sky objects |
+| `#D200-#D7FF` | 1,536 | planet and sun/fire colour lookup tables |
+| `#D800-#DA3F` | 576 | dither tiles (9 densities) |
+| `#DB00-#DBFF` | 256 | shared limb table |
+| `#DC00-#DFFF` | 1,024 | generated planet map, 32x32 |
+| `#E000-#E2FF` | 768 | cell lists, star offsets, dust table, star list |
+| `#E300-#F1FF` | 3,840 | polygon buffer, 15 columns |
+| `#F200-#F8FF` | 1,792 | maths tables, sine table |
+| `#F900-#FDEC` | 1,261 | ball pictures, tables and scratch |
+
+## What changed from the 128K original
+
+Kept: the full game loop — title, launch, flight, combat, cargo, docking,
+station market and shipyard, star map, hyperspace, death — and every ship
+type.
+
+Cut or made smaller to fit:
+
+- No AY music; effects are short beeper clicks.
+- Nebula and galaxy are gone. Planet, sun and fire remain.
+- Planet maps are generated per system (32x32) instead of stored; the sun
+  and fire are drawn from a radial rule. Colours come from generated ramps.
+- Ball pictures are stored once, unshifted, and shifted as drawn; the mask
+  is rebuilt from the disc rule. The largest ball is radius 12.
+- Title parade, launch/docking corridor and hyperspace whirl art are gone;
+  launch, docking and hyperspace use a generated colour tunnel, the title
+  logo and cockpit panel are drawn from lines and text.
+- Far-away ship models, painted decals, skull teeth and wide iris/port
+  marks are gone; ships are capped a little smaller on screen.
+- Laser bolts are pixel streaks instead of pre-drawn cells.
+- Kempston mouse support is gone; keyboard and Kempston joystick remain.
+- Many lookup tables became formulas (edge patterns, screen addresses,
+  shading, perspective, dust, logarithms, sine quarters in the planet
+  generator's table, and others).
+- Cockpit labels are shortened: SHD shield, HUL hull, HOT laser heat,
+  RNG range, SPD speed, RKT rockets, CSH cash, KIL kills, CRG cargo,
+  JMP jump distance.
+
+## Limits
+
+Tested in emulators only, not yet on a real 48K. Gameplay was checked in
+ZEsarUX set to a 48K machine from a snapshot of the same image packed on
+the tape; a cold load from the tape itself was not checked, because the
+emulators used here would not feed this tape on a 48K machine. The tape
+blocks, checksums and unpacking were checked directly.

@@ -169,7 +169,31 @@ across: push hl
         ret
 
 ; pull the length of the vector at HL towards 1
-unit:   ld d,h
+unit:   push hl                 ; a vector that has grown far past 1 first halves:
+        inc l                   ; dot overflows there and would grow it further
+        ld b,3
+.chk:   ld a,(hl)
+        inc l
+        inc l
+        add a,80
+        cp 160
+        jr nc,.halve
+        djnz .chk
+        pop hl
+        jr .pull
+.halve: pop hl
+        push hl
+        ld b,3
+.h1:    inc l
+        sra (hl)
+        dec l
+        rr (hl)
+        inc l
+        inc l
+        djnz .h1
+        pop hl
+        jr unit
+.pull:  ld d,h
         ld e,l
         push hl
         call dot

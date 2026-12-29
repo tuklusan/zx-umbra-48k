@@ -7,73 +7,11 @@
 ; ============================================================================
 PANEL       EQU 16              ; first row of the cockpit
 
-; a prepared picture: HL -> data in the art's bank (8 lines and the colours, row by row),
-; D, E = row, column, B, C = rows, columns
-putBlock:
-.row:   push bc
-        push de
-        ld a,d
-        rrca
-        rrca
-        rrca
-        and #E0
-        or e
-        ld e,a
-        ld a,d
-        ld (.ar+1),a
-        and #18
-        or #40
-        ld d,a
-        ld b,8
-.line:  call .copy
-        inc d
-        djnz .line
-.ar:    ld a,0
-        rrca
-        rrca
-        rrca
-        and 3
-        or #58
-        ld d,a
-        call .copy
-        pop de
-        inc d
-        pop bc
-        djnz .row
-        jr gameBank
-.copy:  push bc                 ; C bytes to DE on both screens
-        push de
-        ld b,0
-        push bc
-        BANK ARTBANK
-        ld de,ROWBUF
-        ldir
-        BANK 7
-        pop bc
-        pop de
-        push hl
-        push de
-        push bc
-        ld hl,ROWBUF
-        ldir
-        pop bc
-        pop de
-        push de
-        set 7,d
-        ld hl,ROWBUF
-        ldir
-        pop de
-        pop hl
-        pop bc
-        ret
-gameBank:
-        BANK GAMEBANK
-        ret
 ; the text at HL (not in a paged bank, ends with 0) at row D, column E in colour C
-print:  BANK 7
+print:
 .ch:    ld a,(hl)
         or a
-        jr z,gameBank
+        ret z
         inc hl
         push hl
         call putChar
@@ -107,17 +45,12 @@ putChar:
         ld d,a
         ld a,c
         ld (de),a
-        set 7,d
-        ld (de),a
         ld a,b                  ; -> first pixel line
         and #18
         or #40
         ld d,a
         ld a,(hl)
         ld (de),a
-        set 7,d
-        ld (de),a
-        res 7,d
         inc d
         inc l
         call .low
@@ -126,9 +59,6 @@ putChar:
 .low:   DUP 7                   ; the other seven lines
         ld a,(hl)
         ld (de),a
-        set 7,d
-        ld (de),a
-        res 7,d
         inc d
         inc l
         EDUP
@@ -147,9 +77,6 @@ msgTick:
         cp MSGLEN
         ret nc
         or a
-        push af
-        BANK 7
-        pop af
         call z,.wipe
         ld b,2
 .two:   push bc
@@ -172,7 +99,11 @@ msgTick:
         ld a,(msgCol)
         ld c,a
         ld b,0
-.edge:  ld h,0
+.edge:  ld a,b
+        inc a
+        jr nz,.glyph
+        ld l,32                 ; NOTEXT: empty picture (ROM font has a backslash there)
+.glyph: ld h,0
         add hl,hl
         add hl,hl
         add hl,hl
@@ -182,26 +113,20 @@ msgTick:
         ld a,c
         ld d,#5A
         ld (de),a
-        ld d,#DA
-        ld (de),a
         ld a,b
-        ld d,#D0
-        ld (de),a
         ld d,#50
         ld (de),a
         inc d
         call putChar.low
 .end:   pop bc
         djnz .two
-        jp gameBank
+        ret
 .wipe:  ld a,(MSGBUF)           ; a new message: the old one goes at once, or both would mix.
         cp NOTEXT               ; Nothing new to say: it goes letter by letter
         ret z
-        ld hl,#5004             ; first letter, on both screens
+        ld hl,#5004             ; first letter
         ld b,MSGLEN
 .col:   call .cell
-        ld h,#D0
-        call .cell
         ld h,#50
         inc l
         djnz .col
@@ -222,7 +147,6 @@ msgTick:
 ; A = length 0..44, D, E = row, column of the frame
 gauge:  add a,2
         ld (.len+1),a
-        BANK 7
         ld c,#44
         ld a,d
         rrca
@@ -238,9 +162,12 @@ gauge:  add a,2
         ld l,e
 .len:   ld c,0
         ld b,6
-.cell:  ld d,high MASKR
-        ld e,c
+.cell:  ld a,8
+        sub c
+        ld e,a
+        ld d,high MASKL
         ld a,(de)
+        cpl
         ld e,a
         ld a,b
         cp 6
@@ -258,9 +185,6 @@ gauge:  add a,2
 .nl:    ld a,e
         DUP 3
         ld (hl),a
-        set 7,h
-        ld (hl),a
-        res 7,h
         inc h
         EDUP
         dec h
@@ -273,7 +197,7 @@ gauge:  add a,2
         jp p,.pos
         ld c,0
 .pos:   djnz .cell
-        jp gameBank
+        ret
 
 ; ---------------------------------------------------------------- radar
 ; Every call looks after one object: its old blip is rubbed out (XOR), the new one drawn.
@@ -299,7 +223,6 @@ radar:  ld a,(radarNo)
         ld iyh,a
         ld a,l
         ld iyl,a
-        BANK 7
         ld a,(ix+3)
         or a
         jr z,.new
@@ -364,8 +287,8 @@ radar:  ld a,(radarNo)
         ld a,(iy+O_BLIP)
         ld (ix+3),a
         call .draw
-.out:   jp gameBank
-.draw:  ; ---- XOR the blip IX on both screens, colour A
+.out:   ret
+.draw:  ; ---- XOR the blip IX, colour A
         ld (.col+1),a
         ld a,(ix+0)
         ld l,a
@@ -391,8 +314,6 @@ radar:  ld a,(radarNo)
         ld d,a
         ld e,l
 .col:   ld a,0
-        ld (de),a
-        set 7,d
         ld (de),a
         ld a,c
         rrca
@@ -433,8 +354,6 @@ radar:  ld a,(radarNo)
         ret
 .xor:   ld a,(hl)
         xor b
-        ld (hl),a
-        set 7,h
         ld (hl),a
         ret
 .addr:  ld h,a                  ; line A (in the last third) -> HL, column from .cx
