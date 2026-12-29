@@ -730,23 +730,23 @@ instruments:
 
 iShield: ld a,(shield)
         ld hl,last+0
-        ld de,#1103
+        ld de,#1106
 iGauge: cp (hl)
         ret z
         ld (hl),a
         jp gauge
 iHeat:  ld a,(heat)
         ld hl,last+1
-        ld de,#1303
+        ld de,#1306
         jr iGauge
 iHull:  ld a,(hull)
         ld hl,last+2
-        ld de,#1203
+        ld de,#1206
         jr iGauge
 iSpeed: ld a,(speed)            ; * 5/8
         call .s
         ld hl,last+3
-        ld de,#111A
+        ld de,#111D
         jr iGauge
 .s:     ld c,a
         srl a
@@ -763,7 +763,7 @@ iSpeed: ld a,(speed)            ; * 5/8
 iFuel:  ld a,(fuel)
         call iSpeed.s
         ld hl,last+4
-        ld de,#1403
+        ld de,#1406
         jr iGauge
 iRockets:
         ld a,(missiles)
@@ -781,8 +781,10 @@ iRockets:
 .r:     ld (hl),'#'
         inc l
         djnz .r
-.p:     ld de,#121A
+.p:     ld de,#121C
         ld c,#46
+        ld a,4                  ; four rocket marks fit cols 28-31
+        jp printN
 print6: ld hl,LINEBUF
         jp print
 blank6: ld hl,LINEBUF           ; six blanks
@@ -812,7 +814,12 @@ iNumber:                        ; HL = number, DE = place, C = colour
         call putNum
         pop bc
         pop de
-        jr print6
+        ld a,e                  ; cols 27-31 hold five, cols 26-31 six
+        cp 27
+        ld a,6
+        jr c,.w
+        ld a,5
+.w:     jp printN
 iKills: ld hl,(kills)
         ld de,(last+8)
         or a
@@ -820,7 +827,7 @@ iKills: ld hl,(kills)
         ret z
         add hl,de
         ld (last+8),hl
-        ld de,#141A
+        ld de,#141B
         ld c,#47
         jr iNumber
 iCargo: call cargoSum
@@ -832,9 +839,10 @@ iCargo: call cargoSum
         call blank6
         ld de,LINEBUF
         call putCargo
-        ld de,#151A
+        ld de,#151B
         ld c,#47
-        jr print6
+        ld a,5
+        jp printN
 putCargo:                       ; C = used -> "3/8" at DE
         ld l,c
         ld h,0
@@ -879,7 +887,7 @@ iRange: call targetPtr
         inc e
         ld a,'M'
         ld (de),a
-.p:     ld de,#1503
+.p:     ld de,#1506
         ld a,(last+11)          ; green: the laser reaches it
         cp LASERZ*3/8+1
         ld c,#44
@@ -972,8 +980,8 @@ iCourse:
         call nameOf
 .n:     xor a
         call inLine
-        ld de,#1717
-        ld a,9
+        ld de,#1716
+        ld a,10
         ld c,#46
         call printN
         call blank6

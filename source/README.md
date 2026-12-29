@@ -142,9 +142,6 @@ Cut or made smaller to fit:
 - Many lookup tables became formulas (edge patterns, screen addresses,
   shading, perspective, dust, logarithms, sine quarters in the planet
   generator's table, and others).
-- Cockpit labels are shortened: SHD shield, HUL hull, HOT laser heat, FUE fuel,
-  RNG range, SPD speed, RKT rockets, CSH cash, KIL kills, CRG cargo,
-  JMP jump distance.
 
 ## Limits
 

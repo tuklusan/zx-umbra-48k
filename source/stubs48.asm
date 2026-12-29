@@ -56,7 +56,7 @@ drawCockpit:
         ld d,#5A
         push bc
         push hl
-        ld b,6
+        ld b,3
 .gd:    ld (de),a
         inc e
         djnz .gd
@@ -87,7 +87,7 @@ drawCockpit:
         inc hl
         push hl
         push bc
-        ld b,6
+        ld b,3
         ld a,#FF
 .fw:    ld (de),a
         inc e
@@ -97,14 +97,13 @@ drawCockpit:
         djnz .fr
         ; radar ellipse (centre 127,164, radii 55x24), like the original.
         ; Blips XOR over it and XOR back, so the outline survives.
-        ld b,0                  ; angle; SINE is 63*sin, x=127+cos*7/8, y=164+sin*3/8
+        ld b,0                  ; angle; SINE is 63*sin, x=127+cos*6/8, y=164+sin*3/8
 .el:    ld h,high SINE
         ld a,b
         add a,64
         ld l,a
         ld a,(hl)
         ld c,a
-        sra a
         sra a
         sra a
         ld e,a
@@ -130,12 +129,12 @@ drawCockpit:
         ld b,a
         jr nz,.el
         ret
-.gcols: DB #23,#45,#43,#44,#63,#42,#83,#46,#3A,#44
-.ftab:  DW #5023,#5623,#5043,#5643,#5063,#5663,#5083,#5683,#503A,#563A
+.gcols: DB #26,#45,#46,#44,#66,#42,#86,#46,#3D,#44
+.ftab:  DW #5026,#5626,#5046,#5646,#5066,#5666,#5086,#5686,#503D,#563D
 .labels:
-        DB 17,0,"SHD",0, 18,0,"HUL",0, 19,0,"HOT",0, 20,0,"FUE",0
-        DB 21,0,"RNG",0, 17,23,"SPD",0, 18,23,"RKT",0, 19,23,"CSH",0
-        DB 20,23,"KIL",0, 21,23,"CRG",0, 22,23,"JMP",0, 0
+        DB 17,0,"SHIELD",0, 18,0,"HULL",0, 19,0,"HEAT",0, 20,0,"FUEL",0
+        DB 21,0,"RANGE",0, 17,22,"SPEED",0, 18,22,"ROCKET",0, 19,22,"CASH",0
+        DB 20,22,"KILLS",0, 21,22,"CARGO",0, 22,22,"JUMP",0, 0
 
 ; plot one pixel: D = line 0..191, E = x 0..255. Preserves BC, DE.
 plotPix:

@@ -145,7 +145,8 @@ msgTick:
 
 ; ---------------------------------------------------------------- bar of a gauge
 ; A = length 0..44, D, E = row, column of the frame
-gauge:  add a,2
+gauge:  srl a
+        add a,2
         ld (.len+1),a
         ld c,#44
         ld a,d
@@ -161,7 +162,7 @@ gauge:  add a,2
         ld h,a
         ld l,e
 .len:   ld c,0
-        ld b,6
+        ld b,3
 .cell:  ld a,8
         sub c
         ld e,a
@@ -170,7 +171,7 @@ gauge:  add a,2
         cpl
         ld e,a
         ld a,b
-        cp 6
+        cp 3
         jr nz,.nf
         ld a,e
         and #1F

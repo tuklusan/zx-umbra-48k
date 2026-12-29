@@ -19,9 +19,9 @@ ship. Then pick one of 32 stars on the map and jump. The stars marked
 
 Download `umbra48-turbo.tzx` from [release 1.1.0](https://github.com/tuklusan/zx-umbra-48k/releases/tag/1.1.0). A standard-speed tape can also be built from source, as below.
 
-![Umbra 48K flight on a ZX Spectrum 48K: shaded planet, stars, cockpit gauges and green radar ellipse](docs/umbra48-flight.png "Umbra 48K flight")
+![Umbra 48K flight on a ZX Spectrum 48K: shaded blue planet, stars, SHIELD HULL HEAT FUEL and RANGE gauges, green radar ellipse, SPEED, ROCKET, CASH 250, KILLS 0, CARGO 0/8, JUMP 3.0 LY to ISHTAR](docs/umbra48-flight.png "Umbra 48K flight")
 
-*Umbra 48K in flight: shaded planet, cockpit gauges and radar.*
+*Umbra 48K in flight: shaded planet, full-word cockpit panel and radar. CASH 250, CARGO 0/8, course ISHTAR 3.0 LY.*
 
 ## How to start it
 
@@ -83,19 +83,19 @@ included even when it is far away.
 
 The panel gauges, left and right of the radar:
 
-- **SHD** shield and **HUL** hull. The shield takes hits first and
+- **SHIELD** and **HULL**. The shield takes hits first and
   slowly recharges; damage past the shield eats the hull. Hull at zero
   is death.
-- **HOT** laser heat. Firing heats the laser; at full heat it locks
+- **HEAT** laser heat. Firing heats the laser; at full heat it locks
   with LASER HOT until it cools. Fire in bursts.
-- **FUE** fuel gauge. A full tank is 7.0 light-years; jumps burn
+- **FUEL** gauge. A full tank is 7.0 light-years; jumps burn
   fuel, flying does not.
-- **RNG** range to your target in kilometres. It turns green when the
-  target is inside laser range. The target's name and remaining hull
-  show at the bottom left of the panel.
-- **SPD** speed, **RKT** rockets carried (one mark each), **CSH** cash
-  in credits, **KIL** kills, **CRG** cargo aboard against hold size,
-  and **JMP** the star your course is set for and its distance.
+- **RANGE** to your target in kilometres. It turns green when the
+  target is inside laser range. The target's name in yellow and its
+  remaining hull as red blocks show at the bottom left of the panel.
+- **SPEED**, **ROCKET** rockets carried (one mark each), **CASH** in
+  credits, **KILLS**, **CARGO** aboard against hold size, and **JUMP**
+  the star your course is set for and its distance, or NOT SET.
 
 ### Fighting
 
@@ -107,7 +107,7 @@ also pass through. They do not shoot first, but a trader flees if you
 hit it and a police ship turns and fights. Asteroids drift in quiet
 systems; flying into one hurts, so shoot or dodge them.
 
-Put the target under the crosshair, wait for RNG to turn green, and
+Put the target under the crosshair, wait for RANGE to turn green, and
 fire with **Space**, **0** or the joystick button. Every hostile you
 destroy pays a bounty straight into your credits — 80 for a pirate,
 250 for an alien — and counts as a kill. About two ships in three
@@ -123,6 +123,10 @@ you. When HULL CRITICAL shows, break off and dock. If the hull reaches
 zero your ship is DESTROYED, the GAME OVER page shows your rating,
 kills and credits, and fire returns you to the title screen.
 
+![Umbra 48K combat: red pirate ship and shaded blue planet, KESTREL target name with red hull blocks, RANGE 5 KM in green, full-word cockpit panel](docs/umbra48-combat.png "Umbra 48K combat")
+
+*Combat: a KESTREL pirate at RANGE 5 KM (green, in laser range), its name and red hull blocks at bottom left.*
+
 ### Docking and the station
 
 Follow the aiming brackets towards the station, boosting while the sky
@@ -137,6 +141,10 @@ LAUNCH, MARKET, SHIPYARD and STAR MAP. The main page also shows your
 rating, kills, course, credits and cargo. On the other pages, move
 down to BACK and press Space to return.
 
+![Umbra 48K station menu: AURELIA STATION, LAUNCH highlighted, MARKET, SHIPYARD, STAR MAP, RATING ROOKIE, KILLS 0, COURSE ISHTAR 3.0 LY, CREDITS 250, CARGO 0/8, station and blue planet above](docs/umbra48-station.png "Umbra 48K station menu")
+
+*Docked at AURELIA STATION: LAUNCH, MARKET, SHIPYARD, STAR MAP, course ISHTAR 3.0 LY, CREDITS 250, CARGO 0/8.*
+
 ### Market
 
 Six goods trade everywhere: FOOD, ORE, MACHINES, MEDICINE, GEMS and
@@ -150,6 +158,10 @@ in one system and dear in another. That gap is your living: buy where
 a good is cheap, jump, and sell where it is dear. Cargo pods you
 scooped are pure profit at any price. GEMS and RELICS swing the most,
 so they pay best and bite hardest.
+
+![Umbra 48K market: FOOD 8 highlighted, ORE 30, MACHINES 88, MEDICINE 109, GEMS 185, RELICS 210, CREDITS 250, CARGO 0/8, BACK](docs/umbra48-market.png "Umbra 48K market")
+
+*The market at AURELIA: FOOD 8, ORE 30, MACHINES 88, MEDICINE 109, GEMS 185, RELICS 210.*
 
 ### Shipyard
 
@@ -169,23 +181,31 @@ Repair and refuel before every jump. A laser or shield mark is worth
 more than a bigger hold early on; the hold pays once you are trading
 in GEMS and RELICS.
 
+![Umbra 48K shipyard: REPAIR HULL MAX highlighted, REFUEL MAX, ROCKET 80, LASER MK2 900, SHIELD MK2 800, CARGO BAY +8 700, CREDITS 250, CARGO 0/8, BACK](docs/umbra48-shipyard.png "Umbra 48K shipyard")
+
+*The shipyard: ROCKET 80, LASER MK2 900, SHIELD MK2 800, CARGO BAY +8 700; repair and refuel show MAX when full.*
+
 ### Star map and jumping
 
 STAR MAP lists the six nearest stars: name, distance in light-years,
 economy and risk — SAFE, RISKY, HOSTILE or DEADLY. The highlighted
 star's planet shows above the list. Stars beyond your fuel are dimmed.
 Move with **Q/A** and press **Space** to set your course; a `>` marks
-the chosen star. Then BACK, LAUNCH, and once in flight press **J** or
-**H** to jump.
+the chosen star and you return to the station main page. Then LAUNCH,
+and once in flight press **J** or **H** to jump.
 
 The jump needs a course set, fuel at least the distance, and no
 hostiles locking you; the game says which is missing. The drive
 charges for about three seconds — JUMP IN 3..2..1.. — then the tunnel
 takes you through. Fuel burned equals the distance jumped, and you
-arrive far from the new station,
-with fresh prices and trouble waiting. DEADLY systems are where
+arrive far from the new station, with
+fresh prices and trouble waiting. DEADLY systems are where
 the aliens wait: rich bounties, hard fights. Stay in SAFE and RISKY
 systems until you have a better laser and shield.
+
+![Umbra 48K star map: FUEL 7.0, ISHTAR 3.0 INDUSTRY SAFE highlighted with a > marker, OSIRIS 4.0 MINING RISKY, PYRRHA 4.2 HIGH TECH RISKY, AMBER 4.6 FARMING SAFE, LYSARA 5.3 FARMING SAFE, NOVAROSA 5.4 MINING SAFE, CREDITS 250, CARGO 0/8, BACK, planet above](docs/umbra48-starmap.png "Umbra 48K star map")
+
+*Star map from AURELIA: six neighbours with distance, economy and risk; ISHTAR 3.0 LY is marked as the course.*
 
 ## Speed and size
 
@@ -221,9 +241,6 @@ Cut or made smaller to fit:
 - Laser bolts are pixel streaks instead of pre-drawn cells.
 - Kempston mouse support is gone; keyboard and Kempston joystick remain.
 - Many lookup tables became formulas.
-- Cockpit labels are shortened: SHD shield, HUL hull, HOT laser heat, FUE fuel,
-  RNG range, SPD speed, RKT rockets, CSH cash, KIL kills, CRG cargo,
-  JMP jump distance.
 
 ## Building
 
