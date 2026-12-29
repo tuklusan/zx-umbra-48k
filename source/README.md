@@ -6,7 +6,7 @@ tape, one load, no bank paging. The original game is by
 +2, +2A and +3; this version keeps the same game in the 42240 bytes above
 the screen. Licence: [MIT](../LICENSE), as upstream.
 
-The ready-made tape `umbra48.tap` (30,234 bytes) is delivered through
+The ready-made tape `umbra48.tap` (30,292 bytes) is delivered through
 Google Drive (`muse.ai/zx-umbra-48k`); this repository holds text
 only, so build the tape from source as below if you want your own copy.
 

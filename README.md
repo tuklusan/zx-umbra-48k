@@ -15,7 +15,7 @@ Fly to the station and dock, sell your cargo, repair and upgrade your
 ship. Then pick one of 32 stars on the map and jump. The stars marked
 **DEADLY** are where the aliens wait.
 
-The ready-made tape `umbra48.tap` (30,234 bytes, about 3.4 minutes at
+The ready-made tape `umbra48.tap` (30,292 bytes, about 3.4 minutes at
 true tape speed) is delivered through Google Drive in
 `muse.ai/zx-umbra-48k`. This repository holds text source only, so
 build the tape from source as below if you want your own copy.

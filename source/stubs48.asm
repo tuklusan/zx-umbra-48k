@@ -45,6 +45,24 @@ drawCockpit:
         add hl,de
         pop bc
         djnz .a2
+        ; gauge colours like the original: shield cyan, hull green, heat red,
+        ; fuel yellow, speed green (attr low byte, colour)
+        ld hl,.gcols
+        ld b,5
+.gc:    ld e,(hl)
+        inc hl
+        ld a,(hl)
+        inc hl
+        ld d,#5A
+        push bc
+        push hl
+        ld b,6
+.gd:    ld (de),a
+        inc e
+        djnz .gd
+        pop hl
+        pop bc
+        djnz .gc
         ; labels (3 letters fit the label cells; full names in README)
         ld hl,.labels
 .lab:   ld a,(hl)
@@ -56,66 +74,64 @@ drawCockpit:
         inc hl
         ld e,a
         ld c,#45
-        push hl
-        call print
-        pop hl
+        call print              ; HL ends on the string's 0
+        inc hl
         jr .lab
 .frames:
-        ; gauge frames: rows 17-20 cols 3-8 and row 17 cols 26-31
-        ld de,#1103
-        call .gframe
-        ld de,#1203
-        call .gframe
-        ld de,#1303
-        call .gframe
-        ld de,#1403
-        call .gframe
-        ld de,#111A
-        call .gframe
-        ; radar frame + cross + centre mark
-        ld hl,#5029
-        ld b,14
-.r1:    ld (hl),#FF
+        ; gauge frames: top/bottom lines of rows 17-20 cols 3-8, row 17 cols 26-31
+        ld hl,.ftab
+        ld b,10
+.fr:    ld e,(hl)
         inc hl
-        djnz .r1
-        ld hl,#57E9
-        ld b,14
-.r2:    ld (hl),#FF
+        ld d,(hl)
         inc hl
-        djnz .r2
-        ret
-.gframe:                        ; DE = row, col of gauge bar area (6 cells)
-        push de
-        ld a,d
-        add a,a
-        add a,a
-        add a,a
-        ld d,a                  ; pixel line
-        ld a,e
-        add a,a
-        add a,a
-        add a,a
-        ld e,a                  ; pixel x
-        push de
-        ld b,48
-        call .hline
-        pop de
-        ld a,d
-        add a,6
-        ld d,a
-        ld b,48
-        call .hline
-        pop de
-        ret
-.hline:                         ; D = line, E = x, B = length
+        push hl
         push bc
-        push de
-        call plotPix
-        pop de
-        pop bc
+        ld b,6
+        ld a,#FF
+.fw:    ld (de),a
         inc e
-        djnz .hline
+        djnz .fw
+        pop bc
+        pop hl
+        djnz .fr
+        ; radar ellipse (centre 127,164, radii 55x24), like the original.
+        ; Blips XOR over it and XOR back, so the outline survives.
+        ld b,0                  ; angle; SINE is 63*sin, x=127+cos*7/8, y=164+sin*3/8
+.el:    ld h,high SINE
+        ld a,b
+        add a,64
+        ld l,a
+        ld a,(hl)
+        ld c,a
+        sra a
+        sra a
+        sra a
+        ld e,a
+        ld a,c
+        sub e
+        add a,127
+        ld e,a
+        ld h,high SINE
+        ld l,b
+        ld a,(hl)
+        ld c,a
+        sra a
+        sra a
+        ld d,a
+        ld a,c
+        sub d
+        sra a
+        add a,164
+        ld d,a
+        call plotPix
+        ld a,b
+        add a,2
+        ld b,a
+        jr nz,.el
         ret
+.gcols: DB #23,#45,#43,#44,#63,#42,#83,#46,#3A,#44
+.ftab:  DW #5023,#5623,#5043,#5643,#5063,#5663,#5083,#5683,#503A,#563A
 .labels:
         DB 17,0,"SHD",0, 18,0,"HUL",0, 19,0,"HOT",0, 20,0,"FUE",0
         DB 21,0,"RNG",0, 17,23,"SPD",0, 18,23,"RKT",0, 19,23,"CSH",0

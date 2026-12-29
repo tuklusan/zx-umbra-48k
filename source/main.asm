@@ -76,7 +76,6 @@ viewFill:
         ret
 codeEnd:
 
-NORMT:      INCBIN "data/normt.bin",32,96
 ; ---------------------------------------------------------------- variables
         ALIGN 256
 BITS:       DB 128,64,32,16,8,4,2,1
@@ -202,6 +201,7 @@ litSet:     DB 0
                                 ; interrupt in rotVec overwrites them
 wayDir:     DW 0,0,0
 ORDER:      DS NOBJ*3+3
+NORMT:      INCBIN "data/normt.bin",32,96 ; in the ROWBUF page gap
         ASSERT $ <= ROWBUF+256
         ALIGN 256
 COLTAB:     DS 64
