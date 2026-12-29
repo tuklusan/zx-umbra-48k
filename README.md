@@ -19,18 +19,21 @@ ship. Then pick one of 32 stars on the map and jump. The stars marked
 
 Download `umbra48-turbo.tzx` from [release 1.1.0](https://github.com/tuklusan/zx-umbra-48k/releases/tag/1.1.0). A standard-speed tape can also be built from source, as below.
 
+![Umbra 48K flight on a ZX Spectrum 48K: shaded planet, stars, cockpit gauges and green radar ellipse](docs/umbra48-flight.png "Umbra 48K flight")
+
+*Umbra 48K in flight: shaded planet, cockpit gauges and radar.*
+
 ## How to start it
 
-1. Open `umbra48.tap` (or `umbra48-turbo.tzx` for the faster load) in a
-   ZX Spectrum emulator, for example
+1. Open `umbra48-turbo.tzx` (or a standard-speed `umbra48.tap` built
+   from source) in a ZX Spectrum emulator, for example
    [Fuse](https://fuse-emulator.sourceforge.net/), set to **Spectrum 48K**
    (it also runs on the 128K machines in 48K mode).
 2. Type `LOAD ""` and press Enter, if the emulator does not start the tape
    by itself.
 3. Press **Space** on the title screen.
 
-On a real 48K, load it the usual way from tape or a tape player
-substitute. Most emulators can load faster than true tape speed.
+Most emulators can load faster than true tape speed.
 
 ## Controls
 
@@ -51,7 +54,7 @@ drawing goes straight to `#4000`, so a moving picture can flicker a
 little.
 
 Measured from the game's own tick counters in an emulator: about
-50 pictures per second in open flight and about 25–17 per second in
+50 pictures per second in open flight and about 17–25 per second in
 combat, with brief dips when ships are close.
 
 ## What changed from the 128K original

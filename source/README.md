@@ -5,23 +5,22 @@
 A version of **Umbra** trimmed to run on a plain **ZX Spectrum 48K**: one
 tape, one load, no bank paging. The original game is by
 [slvslvslv](https://github.com/slvslvslv/zx-umbra) for the Spectrum 128,
-+2, +2A and +3; this version keeps the same game in the 42240 bytes above
++2, +2A and +3; this version keeps the same game in the 42,240 bytes above
 the screen. Licence: [MIT](../LICENSE), as upstream.
 
 Download `umbra48-turbo.tzx` from [release 1.1.0](https://github.com/tuklusan/zx-umbra-48k/releases/tag/1.1.0). A standard-speed tape can also be built from source, as below.
 
 ## How to start it
 
-1. Open `umbra48.tap` (or `umbra48-turbo.tzx`) in a ZX Spectrum
-   emulator, for example
+1. Open `umbra48-turbo.tzx` (or a standard-speed `umbra48.tap` built
+   from source) in a ZX Spectrum emulator, for example
    [Fuse](https://fuse-emulator.sourceforge.net/), set to **Spectrum 48K**
    (it also runs on the 128K machines in 48K mode).
 2. Type `LOAD ""` and press Enter, if the emulator does not start the tape
    by itself.
 3. Press **Space** on the title screen.
 
-On a real 48K, load it the usual way from tape or a tape player substitute.
-Loading takes a few minutes at true tape speed; most emulators load faster.
+Most emulators load faster than true tape speed.
 
 ## Controls
 
@@ -33,7 +32,6 @@ Loading takes a few minutes at true tape speed; most emulators load faster.
 | Boost (not while enemies are near) | B or Enter |
 | Jump to the chosen star | J or H |
 | Invert up and down (in flight; press again to switch back) | I |
-
 
 ## Building
 
@@ -109,7 +107,7 @@ goes straight to `#4000`, so a moving picture can flicker a little.
 
 | Address | Size | What |
 |---|---:|---|
-| `#5B00-#C93C` | 28,477 | code, models, texts, world data |
+| `#5B00-#CA3C` | 28,477 | code, models, texts, world data |
 | `#CA00-#CFFF` | 1,536 | variables, face table, objects, row buffer, colour table, interrupt table, sky objects |
 | `#D200-#D7FF` | 1,536 | planet and sun/fire colour lookup tables |
 | `#D800-#DA3F` | 576 | dither tiles (9 densities) |
