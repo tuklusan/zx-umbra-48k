@@ -1,4 +1,4 @@
-# Umbra 48K
+# Umbra 48K — a Muse AI-written 48K ZX Spectrum port of the Claude Code-written 128K upstream original
 
 **Umbra** trimmed to run on a plain **ZX Spectrum 48K**: one tape, one
 load, no bank paging. A 3D space flight game in the tradition of the great
