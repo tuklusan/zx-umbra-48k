@@ -6,13 +6,18 @@ tape, one load, no bank paging. The original game is by
 +2, +2A and +3; this version keeps the same game in the 42240 bytes above
 the screen. Licence: [MIT](../LICENSE), as upstream.
 
-The ready-made tape `umbra48.tap` (30,292 bytes) is delivered through
-Google Drive (`muse.ai/zx-umbra-48k`); this repository holds text
-only, so build the tape from source as below if you want your own copy.
+The ready-made tape `umbra48.tap` (30,292 bytes, about 186 seconds at
+true tape speed) is delivered through Google Drive
+(`muse.ai/zx-umbra-48k`), alongside `umbra48-turbo.tzx` (30,513
+bytes, about 102 seconds), the same game loaded at about twice cassette
+speed by the extracted Brian Bloodaxe turbo loader. This repository
+holds text only, so build the tapes from source as below if you want
+your own copies.
 
 ## How to start it
 
-1. Open `umbra48.tap` in a ZX Spectrum emulator, for example
+1. Open `umbra48.tap` (or `umbra48-turbo.tzx`) in a ZX Spectrum
+   emulator, for example
    [Fuse](https://fuse-emulator.sourceforge.net/), set to **Spectrum 48K**
    (it also runs on the 128K machines in 48K mode).
 2. Type `LOAD ""` and press Enter, if the emulator does not start the tape
@@ -50,7 +55,9 @@ Then, from this folder:
 
 That assembles the game and packs it onto `umbra48.tap` in the repository
 root, printing the image size, packed size and estimated loading time. The
-`data/` files are used as they are.
+`data/` files are used as they are. For the turbo tape:
+`python3 graphics/tape48.py umbra48.bin --sym umbra48.sym --turbo`
+writes `umbra48-turbo.tzx` in the repository root.
 
 ## How the tape works
 
@@ -71,6 +78,19 @@ root, printing the image size, packed size and estimated loading time. The
   picture displays exactly as drawn while the game loads. It loads the
   packed game to end at `#FF00`, unpacks it forwards to `#5B00` in place,
   and jumps to `start` with interrupts disabled and SP at `#FF40`.
+- With `--turbo`, `tape48.py` writes a TZX instead: a BASIC stub
+  (`CLEAR 24576`, `LOAD ""CODE`, `RANDOMIZE USR 24576`), the turbo loader
+  at `#6000` at standard speed, then the picture and the packed game as
+  turbo blocks (pilot 2042 T-states x 494, sync 875/613, zero 428+428,
+  one 855+855, bytes plus XOR checksum, no flag byte). The loader is the
+  extracted Brian Bloodaxe turbo loader from
+  [zx-spectrum-48k-turbo-loader](https://github.com/tuklusan/zx-spectrum-48k-turbo-loader),
+  relocated from its usual `#FE00` to `#6000` in `turbo_loader48.asm`
+  because the packed block ends at `#FF00` and the resident unpacker
+  sits at `#FF40`; at `#6000` it is clear of the picture, the packed
+  block (starting at `#A4C1`) and BASIC. After both turbo blocks it
+  copies the same unpacker to `#FF40` and hands over exactly as the
+  standard tape does. The game image is byte-identical on both tapes.
 
 To pack an image by hand:
 `python3 graphics/tape48.py umbra48.bin '#5B00'` (entry address as decimal,
@@ -134,8 +154,10 @@ Cut or made smaller to fit:
 
 ## Limits
 
-Tested in emulators only, not yet on a real 48K. Cold load from the
-tape was checked in Fuse 1.10.1 set to Spectrum 48K, both with tape
-traps and with real pulse loading: loading picture, title, then flight
-after pressing Space. Gameplay was also checked in ZEsarUX set to a
-48K machine.
+Tested in emulators only, not yet on a real 48K. Cold load from both
+tapes was checked in Fuse 1.10.1 set to Spectrum 48K, both with tape
+traps and with real pulse loading (traps and fastload off for the turbo
+tape): loading picture, title, then flight after pressing Space.
+Gameplay was also checked in ZEsarUX set to a 48K machine. The turbo
+tape is more sensitive to tape speed and volume on real hardware; on
+`LD ERR`, fall back to the standard tape.

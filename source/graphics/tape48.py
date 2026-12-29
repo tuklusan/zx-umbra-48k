@@ -3,6 +3,7 @@
 
 Usage: tape48.py umbra48.bin START [--out umbra48.tap] [--scr loading.scr]
        tape48.py umbra48.bin --sym umbra48.sym [--out ...] [--no-scr]
+       tape48.py umbra48.bin --sym umbra48.sym --turbo [--out umbra48-turbo.tzx]
 START is the entry address inside the image (decimal, 0x.. or #..), or read
 from the sjasmplus symbol file as the label `start`. The image is the raw
 bytes for #5B00 upwards, at most 41984 of them (the top 256 bytes of
@@ -18,6 +19,13 @@ CODE "LOADER" at #5B00, the loading picture as a headerless block to #4000
 end at #FF00 (the top 256 bytes hold the resident loader, clear of the
 screen, so the picture displays untouched) and unpacked forwards to #5B00
 in place.
+
+With --turbo the same packed image and picture go on a TZX tape instead,
+loaded at about twice cassette speed by the extracted Brian Bloodaxe
+turbo loader (see ../turbo_loader48.asm and
+https://github.com/tuklusan/zx-spectrum-48k-turbo-loader), relocated to
+#6000 so the packed block and the resident unpacker cannot overwrite it.
+The standard tape is unchanged.
 
 The packed format and the cheapest-parse idea are from the upstream
 zx-umbra graphics/tape.py by slvslvslv (MIT licence, see ../../LICENSE);
@@ -300,6 +308,104 @@ def assemble_loader(source_dir, start, packed_len, with_scr):
         return open(raw, 'rb').read()
 
 
+# --- turbo tape (TZX) -------------------------------------------------------
+# Timings of the Brian Bloodaxe turbo loader; the constants in
+# ../turbo_loader48.asm are tuned for exactly these.
+TURBO_PILOT_PULSE = 2042
+TURBO_PILOT_COUNT = 494
+TURBO_SYNC1 = 875
+TURBO_SYNC2 = 613
+TURBO_ZERO = 428                # a 0 bit is two of these (standard: 855)
+TURBO_ONE = 855                 # a 1 bit is two of these (standard: 1710)
+TURBO_LOADER_ADDR = 0x6000
+
+
+def assemble_turbo_loader(source_dir, start, packed_len):
+    sj = os.environ.get('SJASMPLUS', 'sjasmplus')
+    with tempfile.TemporaryDirectory() as tmp:
+        raw = os.path.join(tmp, 'turbo_loader48.bin')
+        cmd = [sj, '--nologo', '--msg=war', f'-DSTART={start}',
+               f'-DPACKED_LEN={packed_len}', f'--raw={raw}',
+               'turbo_loader48.asm']
+        try:
+            subprocess.run(cmd, cwd=source_dir, check=True)
+        except FileNotFoundError:
+            raise PackError(f'assembler not found: {sj} '
+                            '(set SJASMPLUS to the sjasmplus executable)')
+        return open(raw, 'rb').read()
+
+
+def basic_stub_turbo():
+    num = lambda v: b'\xb0"' + str(v).encode() + b'"'       # VAL "n"
+    # 10 CLEAR VAL"24576": BORDER VAL"0": PAPER VAL"0": INK VAL"0": CLS:
+    #    LOAD ""CODE: RANDOMIZE USR VAL"24576"
+    # The turbo loader is too big for the printer buffer, so BASIC loads
+    # it at #6000, just above RAMTOP, clear of program and stack.
+    line = (b'\xfd' + num(24576) + b':\xe7' + num(0) + b':\xda' + num(0)
+            + b':\xd9' + num(0) + b':\xfb:\xef""\xaf:\xf9\xc0'
+            + num(TURBO_LOADER_ADDR) + b'\r')
+    return (10).to_bytes(2, 'big') + len(line).to_bytes(2, 'little') + line
+
+
+def raw_block(flag, data):
+    b = bytes([flag]) + data
+    c = 0
+    for x in b:
+        c ^= x
+    return b + bytes([c])
+
+
+def raw_head(kind, name, size, p1, p2):
+    return raw_block(0, bytes([kind]) + name.ljust(10).encode()
+                     + b''.join(v.to_bytes(2, 'little')
+                                for v in (size, p1, p2)))
+
+
+def tzx_standard(pause_ms, raw):
+    return (b'\x10' + pause_ms.to_bytes(2, 'little')
+            + len(raw).to_bytes(2, 'little') + raw)
+
+
+def tzx_turbo(pause_ms, data):
+    """TZX ID 0x11 turbo block: data plus XOR checksum, no flag byte."""
+    c = 0
+    for x in data:
+        c ^= x
+    raw = data + bytes([c])
+    head = b''.join(v.to_bytes(2, 'little') for v in (
+        TURBO_PILOT_PULSE, TURBO_SYNC1, TURBO_SYNC2, TURBO_ZERO,
+        TURBO_ONE, TURBO_PILOT_COUNT))
+    head += bytes([8]) + pause_ms.to_bytes(2, 'little')
+    return b'\x11' + head + len(raw).to_bytes(3, 'little') + raw
+
+
+def turbo_seconds(blocks):
+    """Playing time of the turbo blocks, pilot included, at 3.5 MHz."""
+    t = 0
+    for data in blocks:
+        t += TURBO_PILOT_COUNT * TURBO_PILOT_PULSE + TURBO_SYNC1 + TURBO_SYNC2
+        ones = sum(bin(b).count('1') for b in data)
+        bits = (len(data) + 1) * 8          # plus checksum byte
+        t += ones * 2 * TURBO_ONE + (bits - ones) * 2 * TURBO_ZERO
+    return t / 3500000
+
+
+def standard_seconds(blocks):
+    """Playing time of standard blocks (flag, data, checksum each)."""
+    t = 0
+    for flag, data in blocks:
+        raw = bytes([flag]) + data
+        c = 0
+        for x in raw:
+            c ^= x
+        raw += bytes([c])
+        pilot = 8063 if flag == 0 else 3223
+        t += pilot * 2168 + 667 + 735
+        ones = sum(bin(b).count('1') for b in raw)
+        bits = len(raw) * 8
+        t += ones * 2 * 1710 + (bits - ones) * 2 * 855
+    return t / 3500000
+
 def parse_start(text):
     return int(text[1:], 16) if text.startswith('#') else int(text, 0)
 
@@ -318,11 +424,15 @@ def main(argv=None):
     ap.add_argument('image', help='raw game image for #5B00 upwards')
     ap.add_argument('start', nargs='?', help='entry address: decimal, 0x.. or #..')
     ap.add_argument('--sym', help='sjasmplus symbol file; entry is its `start` label')
-    ap.add_argument('--out', default=os.path.join(source_dir, '..', 'umbra48.tap'),
-                    help='tape to write (default: umbra48.tap in the repository root)')
+    ap.add_argument('--out', default=None,
+                    help='tape to write (default: umbra48.tap, or '
+                         'umbra48-turbo.tzx with --turbo, in the repository root)')
     ap.add_argument('--scr', default=os.path.join(here, 'loading.scr'),
                     help='loading picture, 6912 bytes (default: graphics/loading.scr)')
     ap.add_argument('--no-scr', action='store_true', help='no loading picture block')
+    ap.add_argument('--turbo', action='store_true',
+                    help='write a turbo-loader TZX tape instead of the '
+                         'standard TAP (default out: umbra48-turbo.tzx)')
     args = ap.parse_args(argv)
 
     try:
@@ -346,18 +456,43 @@ def main(argv=None):
             if len(scr) != 6912:
                 raise PackError(f'{args.scr} is {len(scr)} bytes, not a 6912-byte screen')
         packed, margin, reparsed = pack(image)
-        loader = assemble_loader(source_dir, start, len(packed), not args.no_scr)
+        if args.turbo and args.no_scr:
+            raise PackError('--turbo needs the loading picture block; '
+                            'drop --no-scr')
+        if args.turbo and 0x10000 - RESIDENT - len(packed) <= TURBO_LOADER_ADDR + 1024:
+            raise PackError('packed block would reach the turbo loader '
+                            'at #6000; shrink the image')
+        loader = (assemble_turbo_loader(source_dir, start, len(packed))
+                  if args.turbo else
+                  assemble_loader(source_dir, start, len(packed),
+                                  not args.no_scr))
     except (PackError, OSError) as e:
         print(f'tape48: {e}', file=sys.stderr)
         return 1
 
-    basic = basic_stub()
-    tap = (head(0, 'UMBRA48', len(basic), 10, len(basic)) + block(255, basic)
-           + head(3, 'LOADER', len(loader), DEST, DEST) + block(255, loader))
-    if scr:
-        tap += block(255, scr)
-    tap += block(255, packed)
-    with open(args.out, 'wb') as f:
+    out = args.out or os.path.join(
+        source_dir, '..',
+        'umbra48-turbo.tzx' if args.turbo else 'umbra48.tap')
+    if args.turbo:
+        basic = basic_stub_turbo()
+        tap = (b'ZXTape!\x1a\x01\x14'
+               + tzx_standard(500, raw_head(0, 'UMBRA48T', len(basic),
+                                            10, len(basic)))
+               + tzx_standard(1000, raw_block(255, basic))
+               + tzx_standard(500, raw_head(3, 'LOADER', len(loader),
+                                            TURBO_LOADER_ADDR,
+                                            TURBO_LOADER_ADDR))
+               + tzx_standard(1000, raw_block(255, loader))
+               + tzx_turbo(0, scr)
+               + tzx_turbo(1000, packed))
+    else:
+        basic = basic_stub()
+        tap = (head(0, 'UMBRA48', len(basic), 10, len(basic)) + block(255, basic)
+               + head(3, 'LOADER', len(loader), DEST, DEST) + block(255, loader))
+        if scr:
+            tap += block(255, scr)
+        tap += block(255, packed)
+    with open(out, 'wb') as f:
         f.write(tap)
 
     print(f'image {len(image)} bytes at #{DEST:04X}-#{DEST + len(image) - 1:04X}, '
@@ -365,8 +500,17 @@ def main(argv=None):
     print(f'packed {len(packed)} bytes ({100.0 * len(packed) / len(image):.1f}% of image), '
           f'loaded at #{0x10000 - RESIDENT - len(packed):04X}, in-place margin {margin} bytes'
           + (f', {reparsed} unsafe boundaries reparsed around' if reparsed else ''))
-    print(f'{os.path.normpath(args.out)}: {len(tap)} bytes, '
-          f'about {len(tap) * 8 / 1500 / 60 + 0.7:.1f} minutes at real tape speed')
+    if args.turbo:
+        std = standard_seconds([(0, b'x' * 17), (255, basic),
+                                (0, b'x' * 17), (255, loader)])
+        print(f'{os.path.normpath(out)}: {len(tap)} bytes, turbo loader '
+              f'{len(loader)} bytes at #{TURBO_LOADER_ADDR:04X}')
+        print(f'loading time about {std + turbo_seconds([scr, packed]) + 3:.0f} '
+              f'seconds at real tape speed (standard tape about '
+              f'{standard_seconds([(0, b"x" * 17), (255, basic_stub()), (0, b"x" * 17), (255, b"x" * 179), (255, scr), (255, packed)]) + 3:.0f} seconds)')
+    else:
+        print(f'{os.path.normpath(out)}: {len(tap)} bytes, '
+              f'about {len(tap) * 8 / 1500 / 60 + 0.7:.1f} minutes at real tape speed')
     return 0
 
 

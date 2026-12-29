@@ -15,14 +15,20 @@ Fly to the station and dock, sell your cargo, repair and upgrade your
 ship. Then pick one of 32 stars on the map and jump. The stars marked
 **DEADLY** are where the aliens wait.
 
-The ready-made tape `umbra48.tap` (30,292 bytes, about 3.4 minutes at
+The ready-made tape `umbra48.tap` (30,292 bytes, about 186 seconds at
 true tape speed) is delivered through Google Drive in
-`muse.ai/zx-umbra-48k`. This repository holds text source only, so
-build the tape from source as below if you want your own copy.
+`muse.ai/zx-umbra-48k`, alongside a turbo version,
+`umbra48-turbo.tzx` (30,513 bytes, about 102 seconds), which loads the
+same game at about twice cassette speed using the extracted Brian
+Bloodaxe turbo loader (see
+[zx-spectrum-48k-turbo-loader](https://github.com/tuklusan/zx-spectrum-48k-turbo-loader)).
+This repository holds text source only, so build the tapes from source
+as below if you want your own copies.
 
 ## How to start it
 
-1. Open `umbra48.tap` in a ZX Spectrum emulator, for example
+1. Open `umbra48.tap` (or `umbra48-turbo.tzx` for the faster load) in a
+   ZX Spectrum emulator, for example
    [Fuse](https://fuse-emulator.sourceforge.net/), set to **Spectrum 48K**
    (it also runs on the 128K machines in 48K mode).
 2. Type `LOAD ""` and press Enter, if the emulator does not start the tape
@@ -98,14 +104,21 @@ cd source
 
 That assembles the game and packs it onto `umbra48.tap` in the repository
 root, printing the image size, packed size and estimated loading time.
-See [source/README.md](source/README.md) for how the tape and the memory
+For the turbo tape, run
+`python3 graphics/tape48.py umbra48.bin --sym umbra48.sym --turbo` from
+`source/`; it writes `umbra48-turbo.tzx` in the repository root.
+See [source/README.md](source/README.md) for how the tapes and the memory
 map work.
 
 ## Limits
 
 - Tested in emulators only, not yet on a real 48K.
-- Cold load from the tape was checked in Fuse 1.10.1 set to Spectrum
-  48K, both with tape traps and with real pulse loading: loading
-  picture, title, then flight after pressing Space. Gameplay was also
-  checked in ZEsarUX set to a 48K machine.
+- Cold load from both tapes was checked in Fuse 1.10.1 set to Spectrum
+  48K, both with tape traps and with real pulse loading (traps and
+  fastload off for the turbo tape): loading picture, title, then flight
+  after pressing Space. Gameplay was also checked in ZEsarUX set to a
+  48K machine.
+- The turbo tape loads at about twice cassette speed, so it is more
+  sensitive to tape speed and volume on real hardware than the standard
+  tape; if it fails with `LD ERR`, use `umbra48.tap`.
 - Single-buffer drawing can flicker a little, and there is no AY music.
